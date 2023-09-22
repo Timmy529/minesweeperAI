@@ -1,3 +1,6 @@
 import minesweeper
+from minesweeper import core
 
-minesweeper.main()
+board = core.Board(16, 30, 99)
+
+minesweeper.main(board)
