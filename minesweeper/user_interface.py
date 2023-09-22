@@ -19,9 +19,7 @@ except ImportError:
 class UserInterface:
     def __init__(
         self,
-        rows: int,
-        cols: int,
-        mines: int,
+        board: core.Board,
         callback,
         shadow=2,
         grey=5,
@@ -30,9 +28,9 @@ class UserInterface:
         face_sprite=sprites.FaceBuilder(),
     ):
         frame = UserInterfaceFrame(shadow=shadow, grey=grey)
-        self._screen = self.init_screen(rows, cols, frame.offset)
-        frame.draw(self._screen, rows * sprites.TileBuilder().build().mine.get_height())
-        self._board = core.Board(rows, cols, mines)
+        self._screen = self.init_screen(board.rows, board.cols, frame.offset)
+        frame.draw(self._screen, board.rows * sprites.TileBuilder().build().mine.get_height())
+        self._board = core.Board(board.rows, board.cols, board.mines)
         tmp = UserInterfaceBoard(
             self._board, tile_sprite.build(), frame.offset, callback
         )

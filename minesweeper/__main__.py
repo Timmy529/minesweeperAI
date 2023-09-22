@@ -1,12 +1,3 @@
-import sys
-
-sys.stdout = None
-import pygame
-
-sys.stdout = sys.__stdout__
-import argparse
-from os.path import exists
-from pygame.locals import QUIT, KEYDOWN, K_ESCAPE, MOUSEBUTTONUP, MOUSEBUTTONDOWN
 from minesweeper.sprites import (
     TileBuilder,
     TileSheets,
@@ -15,6 +6,16 @@ from minesweeper.sprites import (
     FaceBuilder,
     FaceSheets,
 )
+from minesweeper import core
+from pygame.locals import QUIT, KEYDOWN, K_ESCAPE, MOUSEBUTTONUP, MOUSEBUTTONDOWN
+from os.path import exists
+import argparse
+import pygame
+import sys
+
+sys.stdout = None
+
+sys.stdout = sys.__stdout__
 
 try:
     from .user_interface import UserInterface
@@ -25,9 +26,9 @@ except ImportError:
 
 
 def init(mainf):
-    def initf():
+    def initf(board: core.Board):
         setup()
-        mainf()
+        mainf(board)
         teardown()
 
     return initf
@@ -90,15 +91,13 @@ def parse_args():
 
 
 @init
-def main():
+def main(board: core.Board):
     tile_sprite = TileBuilder(TileSheets(TileSheets.two_thousand))
     score_sprite = ScoreBuilder(ScoreSheets(ScoreSheets.two_thousand))
     face_sprite = FaceBuilder(FaceSheets(FaceSheets.two_thousand))
     game(
         UserInterface(
-            16,
-            30,
-            99,
+            board,
             lambda x: HighScoreUpdate("expert", x),
             tile_sprite=tile_sprite,
             score_sprite=score_sprite,
