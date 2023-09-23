@@ -40,6 +40,7 @@ class BoardTile:
                 )
             )
         self.__tile = str(tile)
+        self.__mine_probability = 0  # this is the probability we will use for heuristic
 
     @property
     def i(self):
@@ -56,6 +57,10 @@ class BoardTile:
     @property
     def number(self) -> int:
         return self.__map__[str(self.__tile)]
+
+    @property
+    def mine_probability(self) -> float:
+        return self.__mine_probability
 
     def __str__(self):
         return self.__tile
