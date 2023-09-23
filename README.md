@@ -4,7 +4,7 @@
 ## Requirements
 1. AI will keep it's own copy of the board (an N by M array, or list of lists in python) of the dimensions of the board. with the initial values being # indicating unrevealed cells
 2. The AI will then select either a random tile or the center tile (near center if even dimensions) for the first move. 
-3. The AI will makes moves by querying the board for each # on it's own board and if it reveals a 0, it will propogate all adjacent tiles possible.
+3. The AI will makes moves by querying the board for each # on it's own board and if it reveals a 0, it will propagate all adjacent tiles possible.
 4. If it's a number hint, update it's solved board with the value, and if it's a mine, mark as an X and return FAILURE.
 4. As it reveals tiles, apply a backtracking algorithm to reveal tiles based on constraint satisfaction
 5. If the AI suspects a tile is a mine, mark it as an F and move on.
