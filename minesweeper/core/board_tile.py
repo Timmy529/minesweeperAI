@@ -67,3 +67,9 @@ class BoardTile:
 
     def __eq__(self, tile: Union[str, int, "BoardTile"]):
         return str(self) == str(tile)
+
+    def update_probability(self, prob_change: float):
+        updated_probability = self.__mine_probability + prob_change
+        if not 0 <= updated_probability <= 100:
+            raise ValueError("Impossible Probability")
+        self.__mine_probability = updated_probability

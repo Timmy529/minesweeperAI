@@ -10,3 +10,12 @@
 5. If the AI suspects a tile is a mine, mark it as an F and move on.
 6. Solve until the number of flags match the number of mines reported by the generated board.
 7. If the AI encounters a condition where success is not guaranteed, apply a probability based heuristic to calculate the next optimal move.
+
+##Probability Rules
+1. If number on tile equals number of surrounding tiles, flag & backtrack
+2. In all other situations: base_prob = remaining_bombs / remaining_tiles
+   --> Next, conditional_prob = tile.mine_probability / 100
+   --> total_conditional_prob = 1.0 x conditional_prob
+   --> final_cond_prob = (total_conditional_prob x flagged_bombs) / sum(tile.mine_percentage / 100 for tile in adjacent_tiles)
+3. final_prob = (base_prob x final_cond_prob) / (base_prob x final_cond_prob + (1 - base_prob))
+   --> NOTE THIS THIS HAS NOT YET BEEN TESTED
