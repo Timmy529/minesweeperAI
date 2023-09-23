@@ -10,3 +10,9 @@
 5. If the AI suspects a tile is a mine, mark it as an F and move on.
 6. Solve until the number of flags match the number of mines reported by the generated board.
 7. If the AI encounters a condition where success is not guaranteed, apply a probability based heuristic to calculate the next optimal move.
+
+## Goals
+- Win as many games as possible (increase W/L ratio) 
+- Do so for a set size and number of mines (say an 8x8 grid with 8 mines. That's a 12.5% mine density)
+- Get it the AI working first and foremost (maybe ASCII only at this point)
+- Make it look pretty using a graphics and showing turn by turn moves for the presentation
