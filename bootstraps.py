@@ -46,11 +46,11 @@ def print_board(board, revealed, flagged):
         print()
 
 
-def ai_solve(board):
+def ai_solve(board, num_mines):
     size = len(board)
     revealed = set()
     flagged = set()
-    while len(revealed) < size * size - 30:  # 30 is the number of mines.
+    while len(revealed) < size * size - num_mines:  # 30 is the number of mines.
         min_prob = float('inf')
         best_cell = None
         for y in range(size):
@@ -83,13 +83,13 @@ def ai_solve(board):
 
 
 def main():
-    size = 10
-    mines = 30
+    size = 16
+    mines = 40
     success = 0
     trials = 10  # Reduced to 10 for brevity. You can increase this number for more runs.
     for _ in range(trials):
         board = create_board(size, mines)
-        solved, revealed, flagged = ai_solve(board)
+        solved, revealed, flagged = ai_solve(board, mines)
         print("Final Board:")
         print_board(board, revealed, flagged)
         print()
