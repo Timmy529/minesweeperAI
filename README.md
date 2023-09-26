@@ -25,4 +25,3 @@
 5. final_cond_prob = (total_conditional_prob x flagged_bombs) / sum(tile.mine_percentage / 100 for tile in adjacent_tiles)
 6. final_prob = (base_prob x final_cond_prob) / (base_prob x final_cond_prob + (1 - base_prob))
 7. NOTE THIS THIS HAS NOT YET BEEN TESTED
-8. 
