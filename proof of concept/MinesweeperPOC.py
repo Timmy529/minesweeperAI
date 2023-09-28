@@ -39,10 +39,11 @@ class MinesweeperGenerator:
             for j in range(self.cols):
                 if self.board[i][j] != 'X':
                     self.board[i][j] = str(self.count_mines_around(i, j))
-        return self.board
 
-    def get_board(self):
-        return self.board
+    def print_board(self):
+        for row in self.board:
+            print(' '.join([str(cell) for cell in row]))
+
 
 class MinesweeperSolver:
     def __init__(self, rows, cols, bombs):
@@ -63,20 +64,44 @@ class MinesweeperGameManager:
         self.rows = rows
         self.cols = cols
         self.bombs = bombs
-        self.__generator__ = MinesweeperGenerator(self.rows, self.cols, self.bombs)
-        self.solver = MinesweeperSolver(self.rows, self.cols, self.bombs)
-        self.__board__ = self.__generator__.generate_board(self.solver.first_move())
-    def print_full_board(self):
-        for row in self.__board__:
-            print(' '.join([str(cell) for cell in row]))
+        self.generator = MinesweeperGenerator(self.rows, self.cols, self.bombs)
+        self.board = [['#' for _ in range(cols)] for _ in range(rows)]
+    def start_game(self, first_move):
+        self.generator.generate_board(first_move)
+        print("Generated Board:")
+        self.generator.print_board()
+        print("first_move: "+ str(first_move))
+        self.print_board()
+    def update_board(self, x, y):
+        tile = self.generator.board[x][y]
+        self.board[x][y] = tile
+        if tile == 'X':
+            print("Final Board:")
+            self.print_board()
+            print("Failed!")
+        elif tile == '0':
+            for adj_x in [-1, 0, 1]:
+                for adj_y in [-1, 0, 1]:
+                    self.update_board(x+adj_x, y+adj_y)
 
+    def reveal(self, x, y):
+        self.update_board(x, y)
+        return self.board
+
+    def print_board(self):
+        for row in self.board:
+            print(' '.join([str(cell) for cell in row]))
 
 def main():
     rows = int(input("enter number of rows:"))
     cols = int(input("enter number of cols:"))
     bombs = int(input("enter number of bombs:"))
-    minesweeper = MinesweeperGameManager(rows, cols, bombs)
-    minesweeper.print_full_board()
+    game = MinesweeperGameManager(rows, cols, bombs)
+    ai = MinesweeperSolver(rows, cols, bombs)
+    game.start_game(ai.first_move())
+    x = input("x:")
+    y = input("y:")
+    game.reveal(x, y)
 
 if __name__ == "__main__":
     main()
