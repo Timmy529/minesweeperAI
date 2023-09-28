@@ -66,12 +66,17 @@ class MinesweeperGameManager:
         self.bombs = bombs
         self.generator = MinesweeperGenerator(self.rows, self.cols, self.bombs)
         self.board = [['#' for _ in range(cols)] for _ in range(rows)]
+
+    def is_valid(self, i, j):
+        return 0 <= i < self.rows and 0 <= j < self.cols
+
     def start_game(self, first_move):
         self.generator.generate_board(first_move)
         print("Generated Board:")
         self.generator.print_board()
-        print("first_move: "+ str(first_move))
-        self.print_board()
+        x, y = first_move
+        print("first_move: "+str(x)+", "+str(y))
+        self.reveal(x, y)
     def update_board(self, x, y):
         tile = self.generator.board[x][y]
         self.board[x][y] = tile
@@ -79,13 +84,28 @@ class MinesweeperGameManager:
             print("Final Board:")
             self.print_board()
             print("Failed!")
+            exit(0)
         elif tile == '0':
             for adj_x in [-1, 0, 1]:
                 for adj_y in [-1, 0, 1]:
-                    self.update_board(x+adj_x, y+adj_y)
+                    if self.is_valid(x+adj_x, y+adj_y) and self.board[x+adj_x][y+adj_y] == '#':
+                        self.update_board(x+adj_x, y+adj_y)
+
+    def check_win(self):
+        for x in range(self.rows):
+            for y in range(self.cols):
+                if self.board[x][y] == '#':
+                    return False
+        for x in range(self.rows):
+            for y in range(self.cols):
+                if self.board[x][y] == 'F' and self.generator.board[x][y] != 'X':
+                    return False
+        return True
 
     def reveal(self, x, y):
         self.update_board(x, y)
+        self.print_board()
+        print()
         return self.board
 
     def print_board(self):
@@ -99,9 +119,10 @@ def main():
     game = MinesweeperGameManager(rows, cols, bombs)
     ai = MinesweeperSolver(rows, cols, bombs)
     game.start_game(ai.first_move())
-    x = input("x:")
-    y = input("y:")
-    game.reveal(x, y)
+    while(not game.check_win()):
+        x = int(input("x:"))
+        y = int(input("y:"))
+        game.reveal(x, y)
 
 if __name__ == "__main__":
     main()
