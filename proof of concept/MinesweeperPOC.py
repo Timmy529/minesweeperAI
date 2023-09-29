@@ -130,8 +130,12 @@ def main():
     ai = MinesweeperSolver(rows, cols, bombs, game)
     game.start_game(ai.first_move())
     while(not game.check_win()):
-        x, y = ai.solve()
-        ai.board = game.reveal(x, y)
+        x = input("x: ")
+        y = input("y: ")
+        game.reveal(x, y)
+
+        # x, y = ai.solve()
+        # ai.board = game.reveal(x, y)
 
 if __name__ == "__main__":
     main()
