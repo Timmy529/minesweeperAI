@@ -60,8 +60,10 @@ class MinesweeperSolver:
         return x, y
 
     def solve(self):
-        while True:
-            self.board = self.game.reveal(0, 0)
+        x = 0
+        y = 0
+        # TODO: query the board and return the next move here
+        return x, y
 
 class MinesweeperGameManager:
     def __init__(self, rows, cols, bombs):
@@ -128,9 +130,8 @@ def main():
     ai = MinesweeperSolver(rows, cols, bombs, game)
     game.start_game(ai.first_move())
     while(not game.check_win()):
-        x = int(input("x:"))
-        y = int(input("y:"))
-        game.reveal(x, y)
+        x, y = ai.solve()
+        ai.board = game.reveal(x, y)
 
 if __name__ == "__main__":
     main()
