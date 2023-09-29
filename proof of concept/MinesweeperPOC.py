@@ -46,11 +46,12 @@ class MinesweeperGenerator:
 
 
 class MinesweeperSolver:
-    def __init__(self, rows, cols, bombs):
+    def __init__(self, rows, cols, bombs, game):
         self.rows = rows
         self.cols = cols
         self.bombs = bombs
         self.flags = 0
+        self.game = game
         self.board = [['#' for col in range(cols)] for row in range(rows)]
 
     def first_move(self):
@@ -58,6 +59,9 @@ class MinesweeperSolver:
         y = random.randint(0, self.cols - 1)
         return x, y
 
+    def solve(self):
+        while True:
+            self.board = self.game.reveal(0, 0)
 
 class MinesweeperGameManager:
     def __init__(self, rows, cols, bombs):
@@ -100,13 +104,17 @@ class MinesweeperGameManager:
             for y in range(self.cols):
                 if self.board[x][y] == 'F' and self.generator.board[x][y] != 'X':
                     return False
-        return True
+        print("Success!")
+        exit()
 
     def reveal(self, x, y):
-        self.update_board(x, y)
-        self.print_board()
-        print()
-        return self.board
+        if self.is_valid(x, y) and self.board[x][y] == "#":
+            self.update_board(x, y)
+            self.print_board()
+            print()
+            return self.board
+        else:
+            print("invalid move!")
 
     def print_board(self):
         for row in self.board:
@@ -117,7 +125,7 @@ def main():
     cols = int(input("enter number of cols:"))
     bombs = int(input("enter number of bombs:"))
     game = MinesweeperGameManager(rows, cols, bombs)
-    ai = MinesweeperSolver(rows, cols, bombs)
+    ai = MinesweeperSolver(rows, cols, bombs, game)
     game.start_game(ai.first_move())
     while(not game.check_win()):
         x = int(input("x:"))
