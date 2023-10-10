@@ -44,30 +44,6 @@ class MinesweeperGenerator:
         for row in self.board:
             print(' '.join([str(cell) for cell in row]))
 
-
-class MinesweeperSolver:
-    def __init__(self, rows, cols, bombs, game):
-        self.rows = rows
-        self.cols = cols
-        self.bombs = bombs
-        self.flag_count = 0
-        self.game = game
-        self.flags = []
-        self.board = [['#' for col in range(cols)] for row in range(rows)]
-
-    def is_valid(self, i, j):
-        return 0 <= i < self.rows and 0 <= j < self.cols
-
-    def first_move(self):
-        x = random.randint(0, self.rows - 1)
-        y = random.randint(0, self.cols - 1)
-        return x, y
-
-    def solve(self, game):
-        while not game.check_win():
-            # TODO: use self.board = game.reveal(x, y) to reveal tiles, and self.board = game.flag(x, y) to flag mines.
-            pass
-
 class MinesweeperGameManager:
     def __init__(self, rows, cols, bombs):
         self.rows = rows
@@ -147,6 +123,29 @@ class MinesweeperGameManager:
     def print_board(self):
         for row in self.board:
             print(' '.join([str(cell) for cell in row]))
+
+class MinesweeperSolver:
+    def __init__(self, rows, cols, bombs, game):
+        self.rows = rows
+        self.cols = cols
+        self.bombs = bombs
+        self.flag_count = 0
+        self.game = game
+        self.flags = []
+        self.board = [['#' for col in range(cols)] for row in range(rows)]
+
+    def is_valid(self, i, j):
+        return 0 <= i < self.rows and 0 <= j < self.cols
+
+    def first_move(self):
+        x = random.randint(0, self.rows - 1)
+        y = random.randint(0, self.cols - 1)
+        return x, y
+
+    def solve(self, game):
+        while not game.check_win():
+            # TODO: use self.board = game.reveal(x, y) to reveal tiles, and self.board = game.flag(x, y) to flag mines.
+            pass
 
 def main():
     #rows = int(input("enter number of rows:"))
