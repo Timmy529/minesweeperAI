@@ -50,20 +50,23 @@ class MinesweeperSolver:
         self.rows = rows
         self.cols = cols
         self.bombs = bombs
-        self.flags = 0
+        self.flag_count = 0
         self.game = game
+        self.flags = []
         self.board = [['#' for col in range(cols)] for row in range(rows)]
+
+    def is_valid(self, i, j):
+        return 0 <= i < self.rows and 0 <= j < self.cols
 
     def first_move(self):
         x = random.randint(0, self.rows - 1)
         y = random.randint(0, self.cols - 1)
         return x, y
 
-    def solve(self):
-        x = 0
-        y = 0
-        # TODO: query the board and return the next move here
-        return x, y
+    def solve(self, game):
+        while not game.check_win():
+            # TODO: use self.board = game.reveal(x, y) to reveal tiles, and self.board = game.flag(x, y) to flag mines.
+            pass
 
 class MinesweeperGameManager:
     def __init__(self, rows, cols, bombs):
@@ -83,6 +86,7 @@ class MinesweeperGameManager:
         x, y = first_move
         print("first_move: "+str(x)+", "+str(y))
         self.reveal(x, y)
+
     def update_board(self, x, y):
         tile = self.generator.board[x][y]
         self.board[x][y] = tile
@@ -109,11 +113,33 @@ class MinesweeperGameManager:
         print("Success!")
         exit()
 
+    def flag(self, x, y):
+        if self.is_valid(x, y) and self.board[x][y] == "#":
+            self.board[x][y] = "F"
+            self.print_board()
+            print()
+            self.check_win()
+            return self.board
+        else:
+            print("invalid move!")
+
+    def unflag(self, x, y):
+        if self.is_valid(x, y) and self.board[x][y] == "F":
+            self.board[x][y] = "#"
+            self.print_board()
+            print()
+            self.check_win()
+            return self.board
+        else:
+            print("invalid move!")
+
+
     def reveal(self, x, y):
         if self.is_valid(x, y) and self.board[x][y] == "#":
             self.update_board(x, y)
             self.print_board()
             print()
+            self.check_win()
             return self.board
         else:
             print("invalid move!")
@@ -123,19 +149,25 @@ class MinesweeperGameManager:
             print(' '.join([str(cell) for cell in row]))
 
 def main():
-    rows = int(input("enter number of rows:"))
-    cols = int(input("enter number of cols:"))
-    bombs = int(input("enter number of bombs:"))
+    #rows = int(input("enter number of rows:"))
+    #cols = int(input("enter number of cols:"))
+    #bombs = int(input("enter number of bombs:"))
+
+    rows = 10
+    cols = 10
+    bombs = 30
+
     game = MinesweeperGameManager(rows, cols, bombs)
     ai = MinesweeperSolver(rows, cols, bombs, game)
     game.start_game(ai.first_move())
-    while(not game.check_win()):
-        x = input("x: ")
-        y = input("y: ")
-        game.reveal(x, y)
 
-        # x, y = ai.solve()
-        # ai.board = game.reveal(x, y)
+    # human playable version:
+    #    while(not game.check_win()):
+        #x = int(input("x: "))
+        #y = int(input("y: "))
+        #game.reveal(x, y)
+
+    ai.solve(game)
 
 if __name__ == "__main__":
     main()
