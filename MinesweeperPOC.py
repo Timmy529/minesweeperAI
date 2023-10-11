@@ -62,6 +62,7 @@ class MinesweeperGameManager:
         x, y = first_move
         print("first_move: "+str(x)+", "+str(y))
         self.reveal(x, y)
+        return self.board
 
     def update_board(self, x, y):
         tile = self.generator.board[x][y]
@@ -86,6 +87,9 @@ class MinesweeperGameManager:
             for y in range(self.cols):
                 if self.board[x][y] == 'F' and self.generator.board[x][y] != 'X':
                     return False
+                if self.generator.board[x][y] == 'X' and self.board[x][y] != 'F':
+                    return False
+
         print("Success!")
         exit()
 
@@ -142,31 +146,72 @@ class MinesweeperSolver:
         y = random.randint(0, self.cols - 1)
         return x, y
 
-    def solve(self, game):
-        while not game.check_win():
+    def count_adjacent(self, x, y, value):
+        count = 0
+        for x_range in [-1, 0, 1]:
+            for y_range in [-1, 0, 1]:
+                sub_x, sub_y = x + x_range, y + y_range
+                if self.is_valid(sub_x, sub_y) and self.board[sub_x][sub_y] == value:
+                    count += 1
+        return count
+
+    def reveal_adjacent(self, x, y):
+        for x_range in [-1, 0, 1]:
+            for y_range in [-1, 0, 1]:
+                sub_x, sub_y = x + x_range, y + y_range
+                if self.is_valid(sub_x, sub_y) and self.board[sub_x][sub_y] == '#':
+                    self.game.reveal(sub_x, sub_y)
+
+    def flag_adjacent(self, x, y):
+        for x_range in [-1, 0, 1]:
+            for y_range in [-1, 0, 1]:
+                sub_x, sub_y = x + x_range, y + y_range
+                if self.is_valid(sub_x, sub_y) and self.board[sub_x][sub_y] == '#':
+                    self.game.flag(sub_x, sub_y)
+
+    def simple_solver(self):
+        repeat = True
+        while repeat:
+            repeat = False
+            for x in range(self.rows):
+                for y in range(self.cols):
+                    if not self.board[x][y] in ["0", "F", "#"]:
+                        num_flags = self.count_adjacent(x, y, 'F')
+                        num_tiles = self.count_adjacent(x, y, '#')
+                        hint = int(self.board[x][y])
+                        if hint - num_flags == 0:
+                            self.reveal_adjacent(x, y)
+                            repeat = True
+                        elif hint - num_flags == num_tiles:
+                            self.flag_adjacent(x, y)
+                            repeat = True
+
+
+    def tank_solve(self):
+        pass
+    def determine_probability(self):
+        pass
+
+    def solve(self):
+        # while not self.game.check_win():
             # TODO: use self.board = game.reveal(x, y) to reveal tiles, and self.board = game.flag(x, y) to flag mines.
-            pass
+            self.simple_solver()
 
 def main():
     #rows = int(input("enter number of rows:"))
     #cols = int(input("enter number of cols:"))
     #bombs = int(input("enter number of bombs:"))
 
-    rows = 10
-    cols = 10
-    bombs = 30
+#   intermediate board (our goal)
+    rows = 16
+    cols = 16
+    bombs = 40
 
     game = MinesweeperGameManager(rows, cols, bombs)
     ai = MinesweeperSolver(rows, cols, bombs, game)
-    game.start_game(ai.first_move())
+    ai.board = game.start_game(ai.first_move())
 
-    # human playable version:
-    #    while(not game.check_win()):
-        #x = int(input("x: "))
-        #y = int(input("y: "))
-        #game.reveal(x, y)
-
-    ai.solve(game)
+    ai.solve()
 
 if __name__ == "__main__":
     main()
