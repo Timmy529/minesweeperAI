@@ -84,7 +84,7 @@ class MinesweeperGameManager:
         self.rows = rows
         self.cols = cols
         self.bombs = bombs
-        self.generator = MinesweeperGenerator(self.rows, self.cols, self.bombs)
+        self.__generator__ = MinesweeperGenerator(self.rows, self.cols, self.bombs)
         self.board = [['#' for _ in range(cols)] for _ in range(rows)]
 
     def is_valid(self, i, j):
@@ -99,9 +99,9 @@ class MinesweeperGameManager:
         :param first_move: a tuple of the first move's x, y.
         :return: the revealed board after the first move.
         """
-        self.generator.generate_board(first_move)
+        self.__generator__.generate_board(first_move)
         print("Generated Board:")
-        self.generator.print_board()
+        self.__generator__.print_board()
         x, y = first_move
         print("first_move: "+str(x)+", "+str(y))
         self.reveal(x, y)
@@ -112,7 +112,7 @@ class MinesweeperGameManager:
         Checks if the revealed tile is a mine, and ends with a FAILURE.
         Also checks if the revealed tile is a 0 and reveals adjacent tiles.
         """
-        tile = self.generator.board[x][y]
+        tile = self.__generator__.board[x][y]
         self.board[x][y] = tile
         if tile == 'X':
             print("Final Board:")
@@ -139,9 +139,9 @@ class MinesweeperGameManager:
                     return False
         for x in range(self.rows):
             for y in range(self.cols):
-                if self.board[x][y] == 'F' and self.generator.board[x][y] != 'X':
+                if self.board[x][y] == 'F' and self.__generator__.board[x][y] != 'X':
                     return False
-                if self.generator.board[x][y] == 'X' and self.board[x][y] != 'F':
+                if self.__generator__.board[x][y] == 'X' and self.board[x][y] != 'F':
                     return False
 
         print("Success!")
