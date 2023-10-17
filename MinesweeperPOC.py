@@ -1,4 +1,5 @@
 import random
+import time
 
 class MinesweeperGenerator:
     """
@@ -80,10 +81,14 @@ class MinesweeperGameManager:
     revealing tiles from the generated board, flagging tiles,
     checking win conditions, and checking fail conditions.
     """
-    def __init__(self, rows, cols, bombs):
+    def __init__(self, rows, cols, bombs, pause):
         self.rows = rows
         self.cols = cols
         self.bombs = bombs
+        self.flagged = 0
+        self.pause = pause
+        self.step = 0
+        self.start_time = time.time()
         self.__generator__ = MinesweeperGenerator(self.rows, self.cols, self.bombs)
         self.board = [['#' for _ in range(cols)] for _ in range(rows)]
 
@@ -99,11 +104,29 @@ class MinesweeperGameManager:
         :param first_move: a tuple of the first move's x, y.
         :return: the revealed board after the first move.
         """
+        print("███╗   ███╗██╗███╗   ██╗███████╗███████╗██╗    ██╗███████╗███████╗██████╗ ███████╗██████╗ ")
+        time.sleep(0.25)
+        print("████╗ ████║██║████╗  ██║██╔════╝██╔════╝██║    ██║██╔════╝██╔════╝██╔══██╗██╔════╝██╔══██╗")
+        time.sleep(0.25)
+        print("██╔████╔██║██║██╔██╗ ██║█████╗  ███████╗██║ █╗ ██║█████╗  █████╗  ██████╔╝█████╗  ██████╔╝")
+        time.sleep(0.25)
+        print("██║╚██╔╝██║██║██║╚██╗██║██╔══╝  ╚════██║██║███╗██║██╔══╝  ██╔══╝  ██╔═══╝ ██╔══╝  ██╔══██╗")
+        time.sleep(0.25)
+        print("██║ ╚═╝ ██║██║██║ ╚████║███████╗███████║╚███╔███╔╝███████╗███████╗██║     ███████╗██║  ██║")
+        time.sleep(0.25)
+        print("╚═╝     ╚═╝╚═╝╚═╝  ╚═══╝╚══════╝╚══════╝ ╚══╝╚══╝ ╚══════╝╚══════╝╚═╝     ╚══════╝╚═╝  ╚═╝")
+        time.sleep(1)
+
+        x, y = first_move
+        print("AI's first_move: "+str(x)+", "+str(y))
         self.__generator__.generate_board(first_move)
         print("Generated Board:")
         self.__generator__.print_board()
-        x, y = first_move
-        print("first_move: "+str(x)+", "+str(y))
+
+        print("Press Enter to Start")
+
+        input()
+
         self.reveal(x, y)
         return self.board
 
@@ -145,6 +168,8 @@ class MinesweeperGameManager:
                     return False
 
         print("Success!")
+        print("Number of steps: "+ str(self.step))
+        print("Duration (seconds): "+str(time.time() - self.start_time))
         exit()
 
     def flag(self, x, y):
@@ -153,9 +178,10 @@ class MinesweeperGameManager:
         """
         if self.is_valid(x, y) and self.board[x][y] == "#":
             self.board[x][y] = "F"
-            self.print_board()
-            print()
+            self.step += 1
+            self.flagged += 1
             self.check_win()
+            self.print_board()
             return self.board
         else:
             print("invalid move!")
@@ -166,9 +192,10 @@ class MinesweeperGameManager:
         """
         if self.is_valid(x, y) and self.board[x][y] == "F":
             self.board[x][y] = "#"
-            self.print_board()
-            print()
             self.check_win()
+            self.flagged -= 1
+            self.step += 1
+            self.print_board()
             return self.board
         else:
             print("invalid move!")
@@ -180,9 +207,9 @@ class MinesweeperGameManager:
         """
         if self.is_valid(x, y) and self.board[x][y] == "#":
             self.update_board(x, y)
-            self.print_board()
-            print()
             self.check_win()
+            self.step += 1
+            self.print_board()
             return self.board
         else:
             print("invalid move!")
@@ -191,9 +218,11 @@ class MinesweeperGameManager:
         """
         prints the board.
         """
+        print("\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nStep: "+ str(self.step))
+        print("Flagged: "+str(self.flagged))
         for row in self.board:
             print(' '.join([str(cell) for cell in row]))
-
+        time.sleep(self.pause)
 class MinesweeperSolver:
     """
     The AI Solver.
@@ -299,8 +328,9 @@ def main():
     rows = 16
     cols = 16
     bombs = 40
+    pause = 1
 
-    game = MinesweeperGameManager(rows, cols, bombs)
+    game = MinesweeperGameManager(rows, cols, bombs, pause)
     ai = MinesweeperSolver(rows, cols, bombs, game)
     ai.board = game.start_game(ai.first_move())
 
