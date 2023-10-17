@@ -2,8 +2,15 @@ import random
 import time
 
 class GameWonException(Exception):
+    """
+    A Throwable to indicate a successfully solved board
+    """
     pass
 class GameLossException(Exception):
+    """
+    A Throwable to indicate a failure to solve a board (we hit a mine...)
+    """
+
     pass
 
 class MinesweeperGenerator:
@@ -106,7 +113,7 @@ class MinesweeperGameManager:
 
     def start_game(self, first_move):
         """
-        Starts the game by calling the generator to generate the board, makes the first move and prints .
+        Starts the game by calling the generator to generate the board, makes the first move and prints.
         :param first_move: a tuple of the first move's x, y.
         :return: the revealed board after the first move.
         """
@@ -287,15 +294,12 @@ class MinesweeperSolver:
                     flag = True
         return flagged
 
-    def get_next_move(self):
-        return not self.game.check_win()
-
     def simple_solver(self):
         """
         Runs the simple solving algorithm until no more moves can be made.
         """
         repeat = True
-        while repeat and self.get_next_move():
+        while repeat and not self.game.check_win():
             repeat = False
             for x in range(self.rows):
                 for y in range(self.cols):
@@ -323,7 +327,7 @@ class MinesweeperSolver:
         """
         self.flags = []
         self.flag_count = 0
-        while self.get_next_move():
+        while not self.game.check_win():
             self.simple_solver()
 
             #place holder to make the simple solver fail if it's stumped
@@ -362,7 +366,7 @@ def main():
         games = int(games)
 
     except ValueError:
-        print("invalid values! Using intermediate configuration...")
+        print("invalid values! Using intermediate configuration (16x16, 40 mines, no pause, 4 games)...")
         rows = 16
         cols = 16
         bombs = 40
@@ -380,10 +384,10 @@ def main():
             ai.board = game.start_game(ai.first_move())
             ai.solve()
         except GameWonException:
-            print("--- New Game ---")
+            print("\n--- New Game ---")
             win += 1
         except GameLossException:
-            print("--- New Game ---")
+            print("\n--- New Game ---")
             loss += 1
 
     print("Wins: " + str(win))
