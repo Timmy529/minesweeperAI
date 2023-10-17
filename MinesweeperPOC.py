@@ -1,6 +1,11 @@
 import random
 import time
 
+class GameWonException(Exception):
+    pass
+class GameLossException(Exception):
+    pass
+
 class MinesweeperGenerator:
     """
     The Class for the Minesweeper Board Generator.
@@ -62,6 +67,7 @@ class MinesweeperGenerator:
         Generates the board based on the size set by `self.rows` and `self.columns` and the number of mines set by `self.bombs`
         :param start_pos: a tuple of the first move's x, y position.
         """
+        self.board = [[0 for _ in range(self.cols)] for _ in range(self.rows)]
         self.place_mines(start_pos)
         for i in range(self.rows):
             for j in range(self.cols):
@@ -88,7 +94,7 @@ class MinesweeperGameManager:
         self.flagged = 0
         self.pause = pause
         self.step = 0
-        self.start_time = time.time()
+        self.start_time = 0
         self.__generator__ = MinesweeperGenerator(self.rows, self.cols, self.bombs)
         self.board = [['#' for _ in range(cols)] for _ in range(rows)]
 
@@ -104,19 +110,10 @@ class MinesweeperGameManager:
         :param first_move: a tuple of the first move's x, y.
         :return: the revealed board after the first move.
         """
-        print("███╗   ███╗██╗███╗   ██╗███████╗███████╗██╗    ██╗███████╗███████╗██████╗ ███████╗██████╗ ")
-        time.sleep(0.25)
-        print("████╗ ████║██║████╗  ██║██╔════╝██╔════╝██║    ██║██╔════╝██╔════╝██╔══██╗██╔════╝██╔══██╗")
-        time.sleep(0.25)
-        print("██╔████╔██║██║██╔██╗ ██║█████╗  ███████╗██║ █╗ ██║█████╗  █████╗  ██████╔╝█████╗  ██████╔╝")
-        time.sleep(0.25)
-        print("██║╚██╔╝██║██║██║╚██╗██║██╔══╝  ╚════██║██║███╗██║██╔══╝  ██╔══╝  ██╔═══╝ ██╔══╝  ██╔══██╗")
-        time.sleep(0.25)
-        print("██║ ╚═╝ ██║██║██║ ╚████║███████╗███████║╚███╔███╔╝███████╗███████╗██║     ███████╗██║  ██║")
-        time.sleep(0.25)
-        print("╚═╝     ╚═╝╚═╝╚═╝  ╚═══╝╚══════╝╚══════╝ ╚══╝╚══╝ ╚══════╝╚══════╝╚═╝     ╚══════╝╚═╝  ╚═╝")
-        time.sleep(1)
-
+        self.board = [['#' for _ in range(self.cols)] for _ in range(self.rows)]
+        print("rows: "+str(self.rows))
+        print("cols: "+str(self.cols))
+        print("bombs: "+str(self.bombs))
         x, y = first_move
         print("AI's first_move: "+str(x)+", "+str(y))
         self.__generator__.generate_board(first_move)
@@ -126,7 +123,7 @@ class MinesweeperGameManager:
         print("Press Enter to Start")
 
         input()
-
+        self.start_time = time.time()
         self.reveal(x, y)
         return self.board
 
@@ -141,7 +138,8 @@ class MinesweeperGameManager:
             print("Final Board:")
             self.print_board()
             print("Failed!")
-            exit(0)
+            print("Duration (seconds): " + str(time.time() - self.start_time - self.pause * self.step))
+            raise GameLossException
         elif tile == '0':
             for adj_x in [-1, 0, 1]:
                 for adj_y in [-1, 0, 1]:
@@ -166,11 +164,10 @@ class MinesweeperGameManager:
                     return False
                 if self.__generator__.board[x][y] == 'X' and self.board[x][y] != 'F':
                     return False
-
         print("Success!")
         print("Number of steps: "+ str(self.step))
-        print("Duration (seconds): "+str(time.time() - self.start_time))
-        exit()
+        print("Duration (seconds): "+str(time.time() - self.start_time - self.pause*self.step))
+        raise GameWonException
 
     def flag(self, x, y):
         """
@@ -268,28 +265,37 @@ class MinesweeperSolver:
         """
         reveals all adjacent tiles of a given position if they are unrevealed.
         """
+        revealed = False
         for x_range in [-1, 0, 1]:
             for y_range in [-1, 0, 1]:
                 sub_x, sub_y = x + x_range, y + y_range
                 if self.is_valid(sub_x, sub_y) and self.board[sub_x][sub_y] == '#':
                     self.game.reveal(sub_x, sub_y)
+                    revealed = True
+        return revealed
 
     def flag_adjacent(self, x, y):
         """
         flags all adjacent tiles of a given position if they are unrevealed.
         """
+        flagged = False
         for x_range in [-1, 0, 1]:
             for y_range in [-1, 0, 1]:
                 sub_x, sub_y = x + x_range, y + y_range
                 if self.is_valid(sub_x, sub_y) and self.board[sub_x][sub_y] == '#':
                     self.game.flag(sub_x, sub_y)
+                    flag = True
+        return flagged
+
+    def get_next_move(self):
+        return not self.game.check_win()
 
     def simple_solver(self):
         """
         Runs the simple solving algorithm until no more moves can be made.
         """
         repeat = True
-        while repeat:
+        while repeat and self.get_next_move():
             repeat = False
             for x in range(self.rows):
                 for y in range(self.cols):
@@ -298,11 +304,11 @@ class MinesweeperSolver:
                         num_tiles = self.count_adjacent(x, y, '#')
                         hint = int(self.board[x][y])
                         if hint - num_flags == 0:
-                            self.reveal_adjacent(x, y)
-                            repeat = True
+                            repeat = self.reveal_adjacent(x, y)
                         elif hint - num_flags == num_tiles:
-                            self.flag_adjacent(x, y)
-                            repeat = True
+                            flagged = self.flag_adjacent(x, y)
+                            if repeat == False and flagged == True:
+                                repeat = True
 
 
     def tank_solve(self):
@@ -315,26 +321,74 @@ class MinesweeperSolver:
         """
         Attempts to solve the board using the various techniques until the board is complete.
         """
-        while not self.game.check_win():
+        self.flags = []
+        self.flag_count = 0
+        while self.get_next_move():
             self.simple_solver()
 
-def main():
-    # uncomment to set the number of rows, columns, and bombs.
-    #rows = int(input("enter number of rows:"))
-    #cols = int(input("enter number of cols:"))
-    #bombs = int(input("enter number of bombs:"))
+            #place holder to make the simple solver fail if it's stumped
+            for x in range(self.rows):
+                for y in range(self.cols):
+                    if self.board[x][y] == "#":
+                        self.game.reveal(x, y)
+                        break
 
-#   intermediate board (our goal)
-    rows = 16
-    cols = 16
-    bombs = 40
-    pause = 1
+def main():
+    print("███╗   ███╗██╗███╗   ██╗███████╗███████╗██╗    ██╗███████╗███████╗██████╗ ███████╗██████╗ ")
+    time.sleep(0.1)
+    print("████╗ ████║██║████╗  ██║██╔════╝██╔════╝██║    ██║██╔════╝██╔════╝██╔══██╗██╔════╝██╔══██╗")
+    time.sleep(0.1)
+    print("██╔████╔██║██║██╔██╗ ██║█████╗  ███████╗██║ █╗ ██║█████╗  █████╗  ██████╔╝█████╗  ██████╔╝")
+    time.sleep(0.1)
+    print("██║╚██╔╝██║██║██║╚██╗██║██╔══╝  ╚════██║██║███╗██║██╔══╝  ██╔══╝  ██╔═══╝ ██╔══╝  ██╔══██╗")
+    time.sleep(0.1)
+    print("██║ ╚═╝ ██║██║██║ ╚████║███████╗███████║╚███╔███╔╝███████╗███████╗██║     ███████╗██║  ██║")
+    time.sleep(0.1)
+    print("╚═╝     ╚═╝╚═╝╚═╝  ╚═══╝╚══════╝╚══════╝ ╚══╝╚══╝ ╚══════╝╚══════╝╚═╝     ╚══════╝╚═╝  ╚═╝")
+    time.sleep(1)
+
+    # uncomment to set the number of rows, columns, and bombs.
+    rows = input("enter number of rows:")
+    cols = input("enter number of cols:")
+    bombs = input("enter number of bombs:")
+    pause = input("enter the pause time:")
+    games = input("enter the number of games to play:")
+    #   intermediate board (our goal)
+    try:
+        rows = int(rows)
+        cols = int(cols)
+        bombs = int(bombs)
+        pause = float(pause)
+        games = int(games)
+
+    except ValueError:
+        print("invalid values! Using intermediate configuration...")
+        rows = 16
+        cols = 16
+        bombs = 40
+        pause = 0
+        games = 4
+
+    win = 0
+    loss = 0
 
     game = MinesweeperGameManager(rows, cols, bombs, pause)
     ai = MinesweeperSolver(rows, cols, bombs, game)
-    ai.board = game.start_game(ai.first_move())
 
-    ai.solve()
+    while win + loss < games:
+        try:
+            ai.board = game.start_game(ai.first_move())
+            ai.solve()
+        except GameWonException:
+            print("--- New Game ---")
+            win += 1
+        except GameLossException:
+            print("--- New Game ---")
+            loss += 1
+
+    print("Wins: " + str(win))
+    print("Losses: " + str(loss))
+    print("Ratio: " + str(win/(win+loss)))
 
 if __name__ == "__main__":
     main()
