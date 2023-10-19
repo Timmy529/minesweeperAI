@@ -11,8 +11,16 @@ class GameLossException(Exception):
     """
     A Throwable to indicate a failure to solve a board (we hit a mine...)
     """
-
     pass
+
+class Region:
+    """
+    A discrete region of the board.
+    """
+    def __init__(self, tiles: list[tuple[int, int]], hints: list[tuple[int, int]]) -> None:
+        self.tiles = tiles
+        self.hints = hints
+
 
 class MinesweeperGenerator:
     """
@@ -119,6 +127,8 @@ class MinesweeperGameManager:
         :return: the revealed board after the first move.
         """
         self.board = [['#' for _ in range(self.cols)] for _ in range(self.rows)]
+        self.step = 0
+        self.flagged = 0
         print("rows: "+str(self.rows))
         print("cols: "+str(self.cols))
         print("bombs: "+str(self.bombs))
@@ -128,9 +138,11 @@ class MinesweeperGameManager:
         print("Generated Board:")
         self.__generator__.print_board()
 
-        print("Press Enter to Start")
 
-        input()
+        if self.pause != 0:
+            print("Press Enter to Start")
+            input()
+
         self.start_time = time.time()
         self.reveal(x, y)
         return self.board
@@ -146,7 +158,7 @@ class MinesweeperGameManager:
             print("Final Board:")
             self.print_board()
             print("Failed!")
-            print("Duration (seconds): " + str(time.time() - self.start_time - self.pause * self.step))
+            print("Duration (seconds): " + str(time.time() - self.start_time - (self.pause * self.step)))
             raise GameLossException
         elif tile == '0':
             for adj_x in [-1, 0, 1]:
@@ -172,9 +184,10 @@ class MinesweeperGameManager:
                     return False
                 if self.__generator__.board[x][y] == 'X' and self.board[x][y] != 'F':
                     return False
+        self.print_board()
         print("Success!")
         print("Number of steps: "+ str(self.step))
-        print("Duration (seconds): "+str(time.time() - self.start_time - self.pause*self.step))
+        print("Duration (seconds): "+str(time.time() - self.start_time - (self.pause * self.step)))
         raise GameWonException
 
     def flag(self, x, y):
@@ -223,19 +236,12 @@ class MinesweeperGameManager:
         """
         prints the board.
         """
-        print("\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nStep: "+ str(self.step))
-        print("Flagged: "+str(self.flagged))
+        print("\n\n\n")
         for row in self.board:
             print(' '.join([str(cell) for cell in row]))
+        print("Step: "+ str(self.step))
+        print("Flagged: "+str(self.flagged))
         time.sleep(self.pause)
-
-class Region:
-    """
-    A discrete region of the board.
-    """
-    def __init__(self, tiles: list[tuple[int, int]], hints: list[tuple[int, int]]) -> None:
-        self.tiles = tiles
-        self.hints = hints
 
 class MinesweeperSolver:
     """
@@ -319,14 +325,11 @@ class MinesweeperSolver:
                     flag = True
         return flagged
 
-    def simple_solver(self) -> bool:
+    def simple_solver(self):
         """
         Runs the simple solving algorithm until no more moves can be made.
-
-        :return: whether or not the solver made any changes to the board
         """
         repeat = True
-        made_changes = False
         while repeat and not self.game.check_win():
             repeat = False
             for x in range(self.rows):
@@ -337,14 +340,12 @@ class MinesweeperSolver:
                         hint = int(self.board[x][y])
                         if hint - num_flags == 0:
                             repeat = self.reveal_adjacent(x, y)
-                            made_changes = True
+                            repeat = repeat
                         elif hint - num_flags == num_tiles:
                             flagged = self.flag_adjacent(x, y)
-                            made_changes = True
                             if repeat == False and flagged == True:
                                 repeat = True
-        return made_changes
-    
+
     def get_border_regions(self) -> list[Region]:
         """
         Gets the discrete regions of the board for tank solving.
@@ -438,7 +439,7 @@ class MinesweeperSolver:
 
         # track the tile with the lowest chance of being a mine
         lowest_mine: tuple[int, int] = ()
-        lowest_mine_count: int = 100
+        lowest_mine_count: int = 32768
 
         # open all the 0s
         for region_mine_count in region_mine_counts:
@@ -557,9 +558,8 @@ class MinesweeperSolver:
         self.flags = []
         self.flag_count = 0
         while not self.game.check_win():
-            run_tank: bool = self.simple_solver()
-            if run_tank:
-                self.tank_solve()
+            self.simple_solver()
+            self.tank_solve()
 
 def main():
     print("███╗   ███╗██╗███╗   ██╗███████╗███████╗██╗    ██╗███████╗███████╗██████╗ ███████╗██████╗ ")
@@ -605,13 +605,12 @@ def main():
 
     while win + loss < games:
         try:
+            print("\n--- New Game ---")
             ai.board = game.start_game(ai.first_move())
             ai.solve()
         except GameWonException:
-            print("\n--- New Game ---")
             win += 1
         except GameLossException:
-            print("\n--- New Game ---")
             loss += 1
 
     print("Wins: " + str(win))
