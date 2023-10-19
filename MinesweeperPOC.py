@@ -1,5 +1,6 @@
 import random
 import time
+from copy import deepcopy
 
 class GameWonException(Exception):
     """
@@ -227,11 +228,20 @@ class MinesweeperGameManager:
         for row in self.board:
             print(' '.join([str(cell) for cell in row]))
         time.sleep(self.pause)
+
+class Region:
+    """
+    A discrete region of the board.
+    """
+    def __init__(self, tiles: list[tuple[int, int]], hints: list[tuple[int, int]]) -> None:
+        self.tiles = tiles
+        self.hints = hints
+
 class MinesweeperSolver:
     """
     The AI Solver.
     """
-    def __init__(self, rows, cols, bombs, game):
+    def __init__(self, rows: int, cols: int, bombs: int, game: MinesweeperGameManager):
         self.rows = rows
         self.cols = cols
         self.bombs = bombs
@@ -239,6 +249,8 @@ class MinesweeperSolver:
         self.game = game
         self.flags = []
         self.board = [['#' for col in range(cols)] for row in range(rows)]
+        # list to store tank solutions (it's gross)
+        self.tank_possible_boards = []
 
     def is_valid(self, i, j):
         """
@@ -265,6 +277,19 @@ class MinesweeperSolver:
             for y_range in [-1, 0, 1]:
                 sub_x, sub_y = x + x_range, y + y_range
                 if self.is_valid(sub_x, sub_y) and self.board[sub_x][sub_y] == value:
+                    count += 1
+        return count
+    
+    def count_adjacent_board(self, x, y, value, board):
+        """
+        count the adjacent number of occurrences of the given value around the x, y position for a particular board.
+        :return: (int) the number of occurrences.
+        """
+        count = 0
+        for x_range in [-1, 0, 1]:
+            for y_range in [-1, 0, 1]:
+                sub_x, sub_y = x + x_range, y + y_range
+                if self.is_valid(sub_x, sub_y) and board[sub_x][sub_y] == value:
                     count += 1
         return count
 
@@ -294,11 +319,14 @@ class MinesweeperSolver:
                     flag = True
         return flagged
 
-    def simple_solver(self):
+    def simple_solver(self) -> bool:
         """
         Runs the simple solving algorithm until no more moves can be made.
+
+        :return: whether or not the solver made any changes to the board
         """
         repeat = True
+        made_changes = False
         while repeat and not self.game.check_win():
             repeat = False
             for x in range(self.rows):
@@ -309,17 +337,218 @@ class MinesweeperSolver:
                         hint = int(self.board[x][y])
                         if hint - num_flags == 0:
                             repeat = self.reveal_adjacent(x, y)
+                            made_changes = True
                         elif hint - num_flags == num_tiles:
                             flagged = self.flag_adjacent(x, y)
+                            made_changes = True
                             if repeat == False and flagged == True:
                                 repeat = True
+        return made_changes
+    
+    def get_border_regions(self) -> list[Region]:
+        """
+        Gets the discrete regions of the board for tank solving.
 
+        :return: a list of border tile regions
+        """
+        regions: list[Region] = []
+        for x in range(0, self.rows):
+            for y in range(0, self.cols):
+                if self.board[x][y] == "#":
+                    border_hints: list[tuple[int, int]] = self.get_border_hints(x, y)
+                    # if we hit any hints, we know this is a border tile
+                    if border_hints:
+                        self.add_tile_to_region((x, y), regions, border_hints)
+
+        # merge regions (todo this is bad and is probably a source of slowness)
+        for region in regions:
+            for compare in regions:
+                if region == compare:
+                    continue
+                if self.contains_any(region.hints, compare.hints):
+                    region.tiles.extend(compare.tiles)
+                    region.hints.extend(compare.hints)
+                    regions.remove(compare)
+        return regions
+    
+    def add_tile_to_region(self, 
+                           tile: tuple[int, int], 
+                           regions: list[Region],
+                           tile_hints: list[tuple[int, int]]
+                           ):
+        """
+        Adds a tile to the region it belongs in.
+
+        :param tile: the tile to add to a region
+        :param regions: the regions identified
+        """
+        for region in regions:
+            # if a region already has one of the hints from tile, add it to the region
+            if self.contains_any(tile_hints, region.hints):
+                region.tiles.append(tile)
+                region.hints.extend(tile_hints)
+                return
+        # otherwise create new region
+        regions.append(Region([tile], tile_hints))
+                    
+    def contains_any(self, list_a: list, list_b: list) -> bool:
+        """
+        Checks if list_a contains any element in list_b, vice versa.
+
+        :param list_a: the first list
+        :param list_b: the second list
+        :return: true if list_a contains any element in list_b or vice versa, false else
+        """
+        return any(i in list_a for i in list_b)
+    
+    def get_border_hints(self, x: int, y: int) -> list[tuple[int, int]]:
+        """
+        Gets the hint tiles that border a tile with the given coordinates.
+
+        :param x: the x coordinate of the tile
+        :param y: the y coordinate of the tile
+        :return: all hint tiles that border the given tile
+        """
+        hints: list[str] = ["0", "1", "2", "3", "4", "5", "6", "7", "8"]
+        border_hints: list[tuple[int, int]] = []
+        for adj_x in [-1, 0, 1]:
+            for adj_y in [-1, 0, 1]:
+                if self.is_valid(x+adj_x, y+adj_y) and self.board[x+adj_x][y+adj_y] in hints:
+                    border_hints.append((x+adj_x, y+adj_y))
+        return border_hints
 
     def tank_solve(self):
-        pass
+        """
+        Solves each region of the board with the tank solver.
+        """
+        #print("WE'RE BRINGING OUT THE TANK.")
 
-    def determine_probability(self):
-        pass
+        # get the regions of the board
+        regions = self.get_border_regions()
+
+        # store how many times each tile is counted as a mine across the possible boards
+        region_mine_counts: list[dict[tuple[int, int], int]] = []
+        
+        # get the mine counts for every region
+        for region in regions:
+            region_mine_counts.append(self.tank_solve_region(region))
+
+        # track if we've opened a tile
+        have_opened_tiles: bool = False
+
+        # track the tile with the lowest chance of being a mine
+        lowest_mine: tuple[int, int] = ()
+        lowest_mine_count: int = 100
+
+        # open all the 0s
+        for region_mine_count in region_mine_counts:
+            for tile in region_mine_count:
+                tile_x = tile[0]
+                tile_y = tile[1]
+                if region_mine_count[tile] == 0:
+                    self.game.reveal(tile_x, tile_y)
+                    have_opened_tiles = True
+                elif region_mine_count[tile] < lowest_mine_count:
+                    lowest_mine_count = region_mine_count[tile]
+                    lowest_mine = tile
+        
+        # if we didn't open any, open the tile with the lowest chance of being a mine
+        if not have_opened_tiles:
+            self.game.reveal(lowest_mine[0], lowest_mine[1])
+
+    def tank_solve_region(self, region: Region) -> dict[tuple[int, int], int]:
+        """
+        Solves a region of the board with the tank solver.
+
+        :param region: the undiscovered border tiles of the region to solve
+        :return: a dict mapping each border tile in region to the amount of times it appeared as a mine
+        """
+        # the dictionary that tracks how many times a given tile was flagged
+        mine_counts: dict[tuple[int, int], int] = {}
+
+        # initalize dictionary
+        for tile in region.tiles:
+            mine_counts[tile] = 0
+        
+        # clear the list
+        self.tank_possible_boards.clear()
+
+        # populate the list
+        self.get_possible_boards(region, 0, self.board)
+
+        # count how many times each tile in the region appeared as a flag
+        for board in self.tank_possible_boards:
+            for tile in mine_counts:
+                tile_x = tile[0]
+                tile_y = tile[1]
+                # if the tile is a mine here, add one
+                if board[tile_x][tile_y] == "F":
+                    mine_counts[tile] += 1
+        return mine_counts
+    
+    def get_possible_boards(self, 
+                            region: Region, 
+                            depth: int, 
+                            board: list[list[list[tuple[int, int]]]]
+                            ):
+        """
+        Gets all possible board configurations around a given region.
+
+        For the purpose of this function, a new character 'N' will be used to denote a cell that does *not* contain a mine. (its an anti-flag)
+        This is to validate that a state is valid according to the hints around it.
+
+        :param region: the region of unmarked tiles to iterate through
+        """
+        # create a new board for both possible states of a tile
+        board_flag = deepcopy(board)
+        board_antiflag = deepcopy(board)
+
+        # get the tile corresponding to how deep we are
+        tile = region.tiles[depth]
+        tile_x = tile[0]
+        tile_y = tile[1]
+
+        # flag the tile and iterate down
+        board_flag[tile_x][tile_y] = "F"
+        if self.check_region_is_valid(region.hints, board_flag):
+            # if we're done and the board is valid, add it to the board list
+            if depth == len(region.tiles) - 1:
+                self.tank_possible_boards.append(board_flag)
+            # otherwise keep going
+            else:
+                self.get_possible_boards(region, depth+1, board_flag)
+        
+        # antiflag the tile and iterate down
+        board_antiflag[tile_x][tile_y] = "N"
+        if self.check_region_is_valid(region.hints, board_antiflag):
+            if depth == len(region.tiles) - 1:
+                self.tank_possible_boards.append(board_antiflag)
+            else:
+                self.get_possible_boards(region, depth+1, board_antiflag)
+        
+    def check_region_is_valid(self, hints: list[tuple[int, int]], board: list[list[list[tuple[int, int]]]]) -> bool:
+        """
+        Given a region (a list of hints in this case) check that all the surrounding tile create a valid configuration.
+
+        :param hints: the hints to check
+        :param board: the board to check
+        :return: true if the board is valid, false else
+        """
+        for hint in hints:
+            hint_x = hint[0]
+            hint_y = hint[1]
+
+            # too many flags
+            # flags > hint number
+            if self.count_adjacent_board(hint_x, hint_y, "F", board) > int(self.board[hint_x][hint_y]):
+                return False
+            
+            # too few flags (we have asserted there are too few mines)
+            # hint number - flags > number of remaining unmarked spaces (this is why we need the anti-flag)
+            if int(self.board[hint_x][hint_y]) - self.count_adjacent_board(hint_x, hint_y, "F", board) > self.count_adjacent_board(hint_x, hint_y, "#", board):
+                return False
+            
+        return True
 
     def solve(self):
         """
@@ -328,14 +557,9 @@ class MinesweeperSolver:
         self.flags = []
         self.flag_count = 0
         while not self.game.check_win():
-            self.simple_solver()
-
-            #place holder to make the simple solver fail if it's stumped
-            for x in range(self.rows):
-                for y in range(self.cols):
-                    if self.board[x][y] == "#":
-                        self.game.reveal(x, y)
-                        break
+            run_tank: bool = self.simple_solver()
+            if run_tank:
+                self.tank_solve()
 
 def main():
     print("███╗   ███╗██╗███╗   ██╗███████╗███████╗██╗    ██╗███████╗███████╗██████╗ ███████╗██████╗ ")
