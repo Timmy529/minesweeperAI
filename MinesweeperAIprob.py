@@ -2,6 +2,7 @@ import json
 import random
 import time
 from copy import deepcopy
+from typing import List, Tuple
 
 import matplotlib.pyplot as plt
 
@@ -486,7 +487,7 @@ class MinesweeperSolver:
         # track the tile with the lowest chance of being a mine
         lowest_mine: tuple[int, int] = ()
         lowest_mine_count: int = 32768
-        lowest_mines_list = list[tuple[int, int]] = []
+        lowest_mines_list = []
 
         # open all the 0s
         for region_mine_count in region_mine_counts:
@@ -503,10 +504,12 @@ class MinesweeperSolver:
                         lowest_mines_list.append(tile)
                     elif lowest_mine != ():
                         lowest_mines_list.append(tile)
+        for item in lowest_mines_list:
+            print(item)
 
         # if there is no single LEAST likely, use probability to make educated guess
         if not have_opened_tiles:
-            probability = 1
+            probability = 100
             safer_tile = tuple[0, 0]
             prob_list = []
             remaining_tiles = self.count_unrevealed_tiles()
