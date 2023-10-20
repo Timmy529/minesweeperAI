@@ -529,6 +529,7 @@ class MinesweeperSolver:
             else:
                 self.game.reveal(lowest_mine[0], lowest_mine[1])
 
+
     def tank_solve_region(self, region: Region) -> dict[tuple[int, int], int]:
         """
         Solves a region of the board with the tank solver.
