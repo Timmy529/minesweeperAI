@@ -2,21 +2,30 @@ import random
 import time
 from copy import deepcopy
 
+import matplotlib.pyplot as plt
+
+data_collect = False
+
+
 class GameWonException(Exception):
     """
     A Throwable to indicate a successfully solved board
     """
     pass
+
+
 class GameLossException(Exception):
     """
     A Throwable to indicate a failure to solve a board (we hit a mine...)
     """
     pass
 
+
 class Region:
     """
     A discrete region of the board.
     """
+
     def __init__(self, tiles: list[tuple[int, int]], hints: list[tuple[int, int]]) -> None:
         self.tiles = tiles
         self.hints = hints
@@ -28,6 +37,7 @@ class MinesweeperGenerator:
     Separated to ensure compartmentalization of the generated board from the AI.
     Also nice for organization.
     """
+
     def __init__(self, rows, cols, mines):
         self.rows = rows
         self.cols = cols
@@ -97,12 +107,14 @@ class MinesweeperGenerator:
         for row in self.board:
             print(' '.join([str(cell) for cell in row]))
 
+
 class MinesweeperGameManager:
     """
     The Game manager that is responsible for maintaining the completed board progress,
     revealing tiles from the generated board, flagging tiles,
     checking win conditions, and checking fail conditions.
     """
+
     def __init__(self, rows, cols, bombs, pause):
         self.rows = rows
         self.cols = cols
@@ -111,7 +123,9 @@ class MinesweeperGameManager:
         self.pause = pause
         self.step = 0
         self.start_time = 0
-        self.__generator__ = MinesweeperGenerator(self.rows, self.cols, self.bombs)
+        self.runtime = 0
+        self.unrevealed = rows * cols
+        self.generator = MinesweeperGenerator(self.rows, self.cols, self.bombs)
         self.board = [['#' for _ in range(cols)] for _ in range(rows)]
 
     def is_valid(self, i, j):
@@ -129,15 +143,14 @@ class MinesweeperGameManager:
         self.board = [['#' for _ in range(self.cols)] for _ in range(self.rows)]
         self.step = 0
         self.flagged = 0
-        print("rows: "+str(self.rows))
-        print("cols: "+str(self.cols))
-        print("bombs: "+str(self.bombs))
+        print("rows: " + str(self.rows))
+        print("cols: " + str(self.cols))
+        print("bombs: " + str(self.bombs))
         x, y = first_move
-        print("AI's first_move: "+str(x)+", "+str(y))
-        self.__generator__.generate_board(first_move)
+        print("AI's first_move: " + str(x) + ", " + str(y))
+        self.generator.generate_board(first_move)
         print("Generated Board:")
-        self.__generator__.print_board()
-
+        self.generator.print_board()
 
         if self.pause != 0:
             print("Press Enter to Start")
@@ -152,19 +165,24 @@ class MinesweeperGameManager:
         Checks if the revealed tile is a mine, and ends with a FAILURE.
         Also checks if the revealed tile is a 0 and reveals adjacent tiles.
         """
-        tile = self.__generator__.board[x][y]
+        tile = self.generator.board[x][y]
         self.board[x][y] = tile
         if tile == 'X':
+            for x in range(self.rows):
+                for y in range(self.cols):
+                    if self.board[x][y] == '#':
+                        self.unrevealed += 1
             print("Final Board:")
             self.print_board()
             print("Failed!")
-            print("Duration (seconds): " + str(time.time() - self.start_time - (self.pause * self.step)))
+            self.runtime = time.time() - self.start_time - (self.pause * self.step)
+            print("Duration (seconds): " + str(self.runtime))
             raise GameLossException
         elif tile == '0':
             for adj_x in [-1, 0, 1]:
                 for adj_y in [-1, 0, 1]:
-                    if self.is_valid(x+adj_x, y+adj_y) and self.board[x+adj_x][y+adj_y] == '#':
-                        self.update_board(x+adj_x, y+adj_y)
+                    if self.is_valid(x + adj_x, y + adj_y) and self.board[x + adj_x][y + adj_y] == '#':
+                        self.update_board(x + adj_x, y + adj_y)
 
     def check_win(self):
         """
@@ -180,14 +198,15 @@ class MinesweeperGameManager:
                     return False
         for x in range(self.rows):
             for y in range(self.cols):
-                if self.board[x][y] == 'F' and self.__generator__.board[x][y] != 'X':
+                if self.board[x][y] == 'F' and self.generator.board[x][y] != 'X':
                     return False
-                if self.__generator__.board[x][y] == 'X' and self.board[x][y] != 'F':
+                if self.generator.board[x][y] == 'X' and self.board[x][y] != 'F':
                     return False
         self.print_board()
         print("Success!")
-        print("Number of steps: "+ str(self.step))
-        print("Duration (seconds): "+str(time.time() - self.start_time - (self.pause * self.step)))
+        print("Number of steps: " + str(self.step))
+        self.runtime = time.time() - self.start_time - (self.pause * self.step)
+        print("Duration (seconds): " + str(self.runtime))
         raise GameWonException
 
     def flag(self, x, y):
@@ -218,7 +237,6 @@ class MinesweeperGameManager:
         else:
             print("invalid move!")
 
-
     def reveal(self, x, y):
         """
         attempts to reveal a unrevealed tile if it's a valid position.
@@ -239,14 +257,16 @@ class MinesweeperGameManager:
         print("\n\n\n")
         for row in self.board:
             print(' '.join([str(cell) for cell in row]))
-        print("Step: "+ str(self.step))
-        print("Flagged: "+str(self.flagged))
+        print("Step: " + str(self.step))
+        print("Flagged: " + str(self.flagged))
         time.sleep(self.pause)
+
 
 class MinesweeperSolver:
     """
     The AI Solver.
     """
+
     def __init__(self, rows: int, cols: int, bombs: int, game: MinesweeperGameManager):
         self.rows = rows
         self.cols = cols
@@ -285,7 +305,7 @@ class MinesweeperSolver:
                 if self.is_valid(sub_x, sub_y) and self.board[sub_x][sub_y] == value:
                     count += 1
         return count
-    
+
     def count_adjacent_board(self, x, y, value, board):
         """
         count the adjacent number of occurrences of the given value around the x, y position for a particular board.
@@ -371,9 +391,9 @@ class MinesweeperSolver:
                     region.hints.extend(compare.hints)
                     regions.remove(compare)
         return regions
-    
-    def add_tile_to_region(self, 
-                           tile: tuple[int, int], 
+
+    def add_tile_to_region(self,
+                           tile: tuple[int, int],
                            regions: list[Region],
                            tile_hints: list[tuple[int, int]]
                            ):
@@ -391,7 +411,7 @@ class MinesweeperSolver:
                 return
         # otherwise create new region
         regions.append(Region([tile], tile_hints))
-                    
+
     def contains_any(self, list_a: list, list_b: list) -> bool:
         """
         Checks if list_a contains any element in list_b, vice versa.
@@ -401,7 +421,7 @@ class MinesweeperSolver:
         :return: true if list_a contains any element in list_b or vice versa, false else
         """
         return any(i in list_a for i in list_b)
-    
+
     def get_border_hints(self, x: int, y: int) -> list[tuple[int, int]]:
         """
         Gets the hint tiles that border a tile with the given coordinates.
@@ -414,22 +434,22 @@ class MinesweeperSolver:
         border_hints: list[tuple[int, int]] = []
         for adj_x in [-1, 0, 1]:
             for adj_y in [-1, 0, 1]:
-                if self.is_valid(x+adj_x, y+adj_y) and self.board[x+adj_x][y+adj_y] in hints:
-                    border_hints.append((x+adj_x, y+adj_y))
+                if self.is_valid(x + adj_x, y + adj_y) and self.board[x + adj_x][y + adj_y] in hints:
+                    border_hints.append((x + adj_x, y + adj_y))
         return border_hints
 
     def tank_solve(self):
         """
         Solves each region of the board with the tank solver.
         """
-        #print("WE'RE BRINGING OUT THE TANK.")
+        # print("WE'RE BRINGING OUT THE TANK.")
 
         # get the regions of the board
         regions = self.get_border_regions()
 
         # store how many times each tile is counted as a mine across the possible boards
         region_mine_counts: list[dict[tuple[int, int], int]] = []
-        
+
         # get the mine counts for every region
         for region in regions:
             region_mine_counts.append(self.tank_solve_region(region))
@@ -452,9 +472,9 @@ class MinesweeperSolver:
                 elif region_mine_count[tile] < lowest_mine_count:
                     lowest_mine_count = region_mine_count[tile]
                     lowest_mine = tile
-        
+
         # if we didn't open any, open the tile with the lowest chance of being a mine
-        if not have_opened_tiles:
+        if not have_opened_tiles and lowest_mine != ():
             self.game.reveal(lowest_mine[0], lowest_mine[1])
 
     def tank_solve_region(self, region: Region) -> dict[tuple[int, int], int]:
@@ -470,7 +490,7 @@ class MinesweeperSolver:
         # initalize dictionary
         for tile in region.tiles:
             mine_counts[tile] = 0
-        
+
         # clear the list
         self.tank_possible_boards.clear()
 
@@ -486,10 +506,10 @@ class MinesweeperSolver:
                 if board[tile_x][tile_y] == "F":
                     mine_counts[tile] += 1
         return mine_counts
-    
-    def get_possible_boards(self, 
-                            region: Region, 
-                            depth: int, 
+
+    def get_possible_boards(self,
+                            region: Region,
+                            depth: int,
                             board: list[list[list[tuple[int, int]]]]
                             ):
         """
@@ -517,16 +537,16 @@ class MinesweeperSolver:
                 self.tank_possible_boards.append(board_flag)
             # otherwise keep going
             else:
-                self.get_possible_boards(region, depth+1, board_flag)
-        
+                self.get_possible_boards(region, depth + 1, board_flag)
+
         # antiflag the tile and iterate down
         board_antiflag[tile_x][tile_y] = "N"
         if self.check_region_is_valid(region.hints, board_antiflag):
             if depth == len(region.tiles) - 1:
                 self.tank_possible_boards.append(board_antiflag)
             else:
-                self.get_possible_boards(region, depth+1, board_antiflag)
-        
+                self.get_possible_boards(region, depth + 1, board_antiflag)
+
     def check_region_is_valid(self, hints: list[tuple[int, int]], board: list[list[list[tuple[int, int]]]]) -> bool:
         """
         Given a region (a list of hints in this case) check that all the surrounding tile create a valid configuration.
@@ -543,12 +563,16 @@ class MinesweeperSolver:
             # flags > hint number
             if self.count_adjacent_board(hint_x, hint_y, "F", board) > int(self.board[hint_x][hint_y]):
                 return False
-            
+
             # too few flags (we have asserted there are too few mines)
             # hint number - flags > number of remaining unmarked spaces (this is why we need the anti-flag)
-            if int(self.board[hint_x][hint_y]) - self.count_adjacent_board(hint_x, hint_y, "F", board) > self.count_adjacent_board(hint_x, hint_y, "#", board):
+            if int(self.board[hint_x][hint_y]) - self.count_adjacent_board(hint_x, hint_y, "F",
+                                                                           board) > self.count_adjacent_board(hint_x,
+                                                                                                              hint_y,
+                                                                                                              "#",
+                                                                                                              board):
                 return False
-            
+
         return True
 
     def solve(self):
@@ -561,61 +585,568 @@ class MinesweeperSolver:
             self.simple_solver()
             self.tank_solve()
 
+
 def main():
-    print("███╗   ███╗██╗███╗   ██╗███████╗███████╗██╗    ██╗███████╗███████╗██████╗ ███████╗██████╗ ")
-    time.sleep(0.1)
-    print("████╗ ████║██║████╗  ██║██╔════╝██╔════╝██║    ██║██╔════╝██╔════╝██╔══██╗██╔════╝██╔══██╗")
-    time.sleep(0.1)
-    print("██╔████╔██║██║██╔██╗ ██║█████╗  ███████╗██║ █╗ ██║█████╗  █████╗  ██████╔╝█████╗  ██████╔╝")
-    time.sleep(0.1)
-    print("██║╚██╔╝██║██║██║╚██╗██║██╔══╝  ╚════██║██║███╗██║██╔══╝  ██╔══╝  ██╔═══╝ ██╔══╝  ██╔══██╗")
-    time.sleep(0.1)
-    print("██║ ╚═╝ ██║██║██║ ╚████║███████╗███████║╚███╔███╔╝███████╗███████╗██║     ███████╗██║  ██║")
-    time.sleep(0.1)
-    print("╚═╝     ╚═╝╚═╝╚═╝  ╚═══╝╚══════╝╚══════╝ ╚══╝╚══╝ ╚══════╝╚══════╝╚═╝     ╚══════╝╚═╝  ╚═╝")
-    time.sleep(1)
+    if not data_collect:
+        print("███╗   ███╗██╗███╗   ██╗███████╗███████╗██╗    ██╗███████╗███████╗██████╗ ███████╗██████╗ ")
+        time.sleep(0.1)
+        print("████╗ ████║██║████╗  ██║██╔════╝██╔════╝██║    ██║██╔════╝██╔════╝██╔══██╗██╔════╝██╔══██╗")
+        time.sleep(0.1)
+        print("██╔████╔██║██║██╔██╗ ██║█████╗  ███████╗██║ █╗ ██║█████╗  █████╗  ██████╔╝█████╗  ██████╔╝")
+        time.sleep(0.1)
+        print("██║╚██╔╝██║██║██║╚██╗██║██╔══╝  ╚════██║██║███╗██║██╔══╝  ██╔══╝  ██╔═══╝ ██╔══╝  ██╔══██╗")
+        time.sleep(0.1)
+        print("██║ ╚═╝ ██║██║██║ ╚████║███████╗███████║╚███╔███╔╝███████╗███████╗██║     ███████╗██║  ██║")
+        time.sleep(0.1)
+        print("╚═╝     ╚═╝╚═╝╚═╝  ╚═══╝╚══════╝╚══════╝ ╚══╝╚══╝ ╚══════╝╚══════╝╚═╝     ╚══════╝╚═╝  ╚═╝")
+        time.sleep(1)
 
-    # uncomment to set the number of rows, columns, and bombs.
-    rows = input("enter number of rows:")
-    cols = input("enter number of cols:")
-    bombs = input("enter number of bombs:")
-    pause = input("enter the pause time:")
-    games = input("enter the number of games to play:")
-    #   intermediate board (our goal)
-    try:
-        rows = int(rows)
-        cols = int(cols)
-        bombs = int(bombs)
-        pause = float(pause)
-        games = int(games)
-
-    except ValueError:
-        print("invalid values! Using intermediate configuration (16x16, 40 mines, no pause, 4 games)...")
-        rows = 16
-        cols = 16
-        bombs = 40
-        pause = 0
-        games = 4
-
-    win = 0
-    loss = 0
-
-    game = MinesweeperGameManager(rows, cols, bombs, pause)
-    ai = MinesweeperSolver(rows, cols, bombs, game)
-
-    while win + loss < games:
+        # uncomment to set the number of rows, columns, and bombs.
+        rows = input("enter number of rows:")
+        cols = input("enter number of cols:")
+        bombs = input("enter number of bombs:")
+        pause = input("enter the pause time:")
+        games = input("enter the number of games to play:")
+        #   intermediate board (our goal)
         try:
-            print("\n--- New Game ---")
-            ai.board = game.start_game(ai.first_move())
-            ai.solve()
-        except GameWonException:
-            win += 1
-        except GameLossException:
-            loss += 1
+            rows = int(rows)
+            cols = int(cols)
+            bombs = int(bombs)
+            pause = float(pause)
+            games = int(games)
 
-    print("Wins: " + str(win))
-    print("Losses: " + str(loss))
-    print("Ratio: " + str(win/(win+loss)))
+        except ValueError:
+            print("invalid values! Using intermediate configuration (16x16, 40 mines, no pause, 4 games)...")
+            rows = 16
+            cols = 16
+            bombs = 40
+            pause = 0
+            games = 4
+
+        win = 0
+        loss = 0
+
+        game = MinesweeperGameManager(rows, cols, bombs, pause)
+        ai = MinesweeperSolver(rows, cols, bombs, game)
+
+        while win + loss < games:
+            try:
+                print("\n--- New Game ---")
+                ai.board = game.start_game(ai.first_move())
+                ai.solve()
+            except GameWonException:
+                win += 1
+            except GameLossException:
+                loss += 1
+
+        print("Wins: " + str(win))
+        print("Losses: " + str(loss))
+        print("Ratio: " + str(win / (win + loss)))
+    else:
+        basic_configurations = [
+            # difficulty based boards
+            {
+                # 12.34% mine density
+                "rows": 9,
+                "cols": 9,
+                "bombs": 10,
+                "pause": 0,
+                "games": 10,
+            },
+            {
+                # 13.39% mine density
+                "rows": 9,
+                "cols": 16,
+                "bombs": 20,
+                "pause": 0,
+                "games": 10,
+            },
+            {
+                # 15.63% mine density
+                "rows": 16,
+                "cols": 16,
+                "bombs": 40,
+                "pause": 0,
+                "games": 10,
+            },
+            {
+                # 20.63% mine density
+                "rows": 16,
+                "cols": 30,
+                "bombs": 99,
+                "pause": 0,
+                "games": 10,
+            },
+            {
+                # 25% mine density
+                "rows": 30,
+                "cols": 30,
+                "bombs": 225,
+                "pause": 0,
+                "games": 10,
+            }
+        ]
+        state_space_configurations = [
+            # constant density boards (10% mine density)
+            {
+                "rows": 10,
+                "cols": 10,
+                "bombs": 10,
+                "pause": 0,
+                "games": 10,
+            },
+            {
+                "rows": 20,
+                "cols": 20,
+                "bombs": 40,
+                "pause": 0,
+                "games": 10,
+            },
+            {
+                "rows": 30,
+                "cols": 30,
+                "bombs": 90,
+                "pause": 0,
+                "games": 10,
+            },
+            {
+                "rows": 40,
+                "cols": 40,
+                "bombs": 160,
+                "pause": 0,
+                "games": 10,
+            },
+            {
+                "rows": 50,
+                "cols": 50,
+                "bombs": 250,
+                "pause": 0,
+                "games": 10,
+            },
+            {
+                "rows": 60,
+                "cols": 60,
+                "bombs": 360,
+                "pause": 0,
+                "games": 10,
+            },
+            {
+                "rows": 70,
+                "cols": 70,
+                "bombs": 490,
+                "pause": 0,
+                "games": 10,
+            },
+            {
+                "rows": 80,
+                "cols": 80,
+                "bombs": 640,
+                "pause": 0,
+                "games": 10,
+            },
+            {
+                "rows": 90,
+                "cols": 90,
+                "bombs": 810,
+                "pause": 0,
+                "games": 10,
+            },
+            {
+                "rows": 100,
+                "cols": 100,
+                "bombs": 1000,
+                "pause": 0,
+                "games": 10,
+            }
+        ]
+        density_configurations = [
+            # mine density test boards (16x16)
+            {
+                "rows": 10,
+                "cols": 10,
+                "bombs": 5,
+                "pause": 0,
+                "games": 10,
+            },
+            {
+                "rows": 10,
+                "cols": 10,
+                "bombs": 10,
+                "pause": 0,
+                "games": 10,
+            },
+            {
+                "rows": 10,
+                "cols": 10,
+                "bombs": 15,
+                "pause": 0,
+                "games": 10,
+            },
+            {
+                "rows": 10,
+                "cols": 10,
+                "bombs": 20,
+                "pause": 0,
+                "games": 10,
+            },
+            {
+                "rows": 10,
+                "cols": 10,
+                "bombs": 25,
+                "pause": 0,
+                "games": 10,
+            },
+            {
+                "rows": 10,
+                "cols": 10,
+                "bombs": 30,
+                "pause": 0,
+                "games": 10,
+            },
+            {
+                "rows": 10,
+                "cols": 10,
+                "bombs": 35,
+                "pause": 0,
+                "games": 10,
+            },
+            {
+                "rows": 10,
+                "cols": 10,
+                "bombs": 40,
+                "pause": 0,
+                "games": 10,
+            },
+            {
+                "rows": 10,
+                "cols": 10,
+                "bombs": 45,
+                "pause": 0,
+                "games": 10,
+            },
+            {
+                "rows": 10,
+                "cols": 10,
+                "bombs": 50,
+                "pause": 0,
+                "games": 10,
+            }
+        ]
+
+        game = MinesweeperGameManager(0, 0, 0, 0)
+        ai = MinesweeperSolver(0, 0, 0, game)
+
+        # Difficulty Trials
+
+        basic_results = [
+
+        ]
+
+        for config in basic_configurations:
+            game.rows = config["rows"]
+            game.cols = config["cols"]
+            game.bombs = config["bombs"]
+            game.generator.rows = config["rows"]
+            game.generator.cols = config["cols"]
+            game.generator.mines = config["bombs"]
+            ai.rows = config["rows"]
+            ai.cols = config["cols"]
+            ai.bombs = config["bombs"]
+
+            win = 0
+            loss = 0
+            runtime = []
+            unrevealed = []
+            flagged = []
+
+            for _ in range(config['games']):
+                try:
+                    ai.board = game.start_game(ai.first_move())
+                    ai.solve()
+                except GameWonException:
+                    win += 1
+                    runtime.append(game.runtime)
+
+                except (GameLossException):
+                    loss += 1
+                    unrevealed.append(game.unrevealed)
+                    flagged.append(game.flagged)
+            basic_results.append({
+                "rows": config['rows'],
+                "cols": config['cols'],
+                "bombs": config['bombs'],
+                "ratio": win / (win + loss),
+                "avg_runtime": sum(runtime) / len(runtime) if len(unrevealed) > 0 else 0,
+                "avg_unrevealed": sum(unrevealed) / len(unrevealed) if len(unrevealed) > 0 else 0,
+                "avg_flagged": sum(flagged) / len(flagged) if len(flagged) > 0 else 0
+            })
+
+        # Size trials
+
+        state_space_results = [
+
+        ]
+
+        for config in state_space_configurations:
+            game.rows = config["rows"]
+            game.cols = config["cols"]
+            game.bombs = config["bombs"]
+            game.generator.rows = config["rows"]
+            game.generator.cols = config["cols"]
+            game.generator.mines = config["bombs"]
+            ai.rows = config["rows"]
+            ai.cols = config["cols"]
+            ai.bombs = config["bombs"]
+
+            win = 0
+            loss = 0
+            runtime = []
+            unrevealed = []
+            flagged = []
+
+            for _ in range(config['games']):
+                try:
+                    ai.board = game.start_game(ai.first_move())
+                    ai.solve()
+                except GameWonException:
+                    win += 1
+                    runtime.append(game.runtime)
+
+                except GameLossException:
+                    loss += 1
+                    unrevealed.append(game.unrevealed)
+                    flagged.append(game.flagged)
+            state_space_results.append({
+                "rows": config['rows'],
+                "cols": config['cols'],
+                "bombs": config['bombs'],
+                "ratio": win / (win + loss),
+                "avg_runtime": sum(runtime) / len(runtime),
+                "avg_unrevealed": sum(unrevealed) / len(unrevealed) if len(unrevealed) > 0 else 0,
+                "avg_flagged": sum(flagged) / len(flagged) if len(unrevealed) > 0 else 0
+            })
+
+        # Density trials
+
+        density_results = [
+
+        ]
+
+        for config in density_configurations:
+            game.rows = config["rows"]
+            game.cols = config["cols"]
+            game.bombs = config["bombs"]
+            game.generator.rows = config["rows"]
+            game.generator.cols = config["cols"]
+            game.generator.mines = config["bombs"]
+            ai.rows = config["rows"]
+            ai.cols = config["cols"]
+            ai.bombs = config["bombs"]
+
+            win = 0
+            loss = 0
+            runtime = []
+            unrevealed = []
+            flagged = []
+
+            for _ in range(config['games']):
+                try:
+                    ai.board = game.start_game(ai.first_move())
+                    ai.solve()
+                except GameWonException:
+                    win += 1
+                    runtime.append(game.runtime)
+
+                except GameLossException:
+                    loss += 1
+                    unrevealed.append(game.unrevealed)
+                    flagged.append(game.flagged)
+            density_results.append({
+                "rows": config['rows'],
+                "cols": config['cols'],
+                "bombs": config['bombs'],
+                "ratio": win / (win + loss),
+                "avg_runtime": sum(runtime) / len(runtime),
+                "avg_unrevealed": sum(unrevealed) / len(unrevealed) if len(unrevealed) > 0 else 0,
+                "avg_flagged": sum(flagged) / len(flagged) if len(unrevealed) > 0 else 0
+            })
+
+        # Stats on Difficulty
+
+        basic_ratio_points = []
+        basic_runtime_points = []
+        basic_unrevealed_points = []
+        basic_flagged_points = []
+        for num in range(len(basic_results)):
+            basic_ratio_points.append((basic_results[num]['ratio'] * 100, num))
+            basic_runtime_points.append((basic_results[num]['avg_runtime'], num))
+            unrevealed_percent = (basic_results[num]['avg_unrevealed'] * 100) / (
+                    basic_results[num]['rows'] * basic_results[num]['cols'])
+            basic_unrevealed_points.append((unrevealed_percent, num))
+            flagged_percent = (basic_results[num]['avg_flagged'] * 100) / basic_results[num]['bombs']
+            basic_flagged_points.append((flagged_percent, num))
+
+        # Separate the x and y coordinates
+        x1, y1 = zip(*basic_ratio_points)
+        x2, y2 = zip(*basic_runtime_points)
+        x3, y3 = zip(*basic_unrevealed_points)
+        x4, y4 = zip(*basic_flagged_points)
+
+        # Create a line plot
+        plt.plot(y1, x1, label='', color='blue')
+        # Add labels and title
+        plt.ylabel('Win/Loss %')
+        plt.xlabel('Difficulty')
+        plt.title('Difficulty & Win/Loss Ratio')
+
+        # Display the plot
+        plt.legend()
+        plt.show()
+        plt.clf()
+
+        # Create a line plot
+        plt.plot(y2, x2, label='', color='red')
+        # Add labels and title
+        plt.ylabel('Runtime(seconds)')
+        plt.xlabel('Difficulty')
+        plt.title('Difficulty & Runtime')
+
+        # Display the plot
+        plt.legend()
+        plt.show()
+        plt.clf()
+
+        # Create a line plot
+        plt.plot(y3, x3, label='% unrevealed', color='blue')
+        plt.plot(y4, x4, label='% flagged', color='red')
+
+        # Add labels and title
+        plt.ylabel('Progress %')
+        plt.xlabel('Difficulty')
+        plt.title('Difficulty & Progress')
+
+        # Display the plot
+        plt.legend()
+        plt.show()
+        plt.clf()
+
+        # Stats on Size
+
+        state_space_ratio_points = []
+        state_space_runtime_points = []
+        state_space_unrevealed_points = []
+        state_space_flagged_points = []
+        for result in state_space_results:
+            state_space_ratio_points.append((result['ratio'] * 100, result['rows'] * result['cols']))
+            state_space_runtime_points.append((result['avg_runtime'], result['rows'] * result['cols']))
+            unrevealed_percent = (result['avg_unrevealed'] * 100) / (result['rows'] * result['cols'])
+            state_space_unrevealed_points.append((unrevealed_percent, result['rows'] * result['cols']))
+            flagged_percent = (result['avg_flagged'] * 100) / result['bombs']
+            state_space_flagged_points.append((flagged_percent, result['rows'] * result['cols']))
+
+        # Separate the x and y coordinates
+        x1, y1 = zip(*state_space_ratio_points)
+        x2, y2 = zip(*state_space_runtime_points)
+        x3, y3 = zip(*state_space_unrevealed_points)
+        x4, y4 = zip(*state_space_flagged_points)
+
+        # Create a line plot
+        plt.plot(y1, x1, label='', color='blue')
+        # Add labels and title
+        plt.ylabel('Win/Loss %')
+        plt.xlabel('Number of Tiles')
+        plt.title('Size & Win/Loss Ratio')
+
+        # Display the plot
+        plt.legend()
+        plt.show()
+        plt.clf()
+
+        # Create a line plot
+        plt.plot(y2, x2, label='', color='red')
+        # Add labels and title
+        plt.ylabel('Runtime(seconds)')
+        plt.xlabel('Number of Tiles')
+        plt.title('Size & Runtime')
+
+        # Display the plot
+        plt.legend()
+        plt.show()
+        plt.clf()
+
+        # Create a line plot
+        plt.plot(y3, x3, label='% unrevealed', color='blue')
+        plt.plot(y4, x4, label='% flagged', color='red')
+
+        # Add labels and title
+        plt.ylabel('Progress %')
+        plt.xlabel('Number of Tiles')
+        plt.title('Size & Progress')
+
+        # Display the plot
+        plt.legend()
+        plt.show()
+        plt.clf()
+
+        # Stats on Density
+
+        density_ratio_points = []
+        density_runtime_points = []
+        density_unrevealed_points = []
+        density_flagged_points = []
+        for result in density_results:
+            density = result['bombs'] * 100 / (result['rows'] * result['cols'])
+            density_ratio_points.append((result['ratio'] * 100, density))
+            density_runtime_points.append((result['avg_runtime'], density))
+            unrevealed_percent = (result['avg_unrevealed'] * 100) / (result['rows'] * result['cols'])
+            density_unrevealed_points.append((unrevealed_percent, density))
+            flagged_percent = (result['avg_flagged'] * 100) / result['bombs']
+            density_flagged_points.append((flagged_percent, density))
+
+        # Separate the x and y coordinates
+        x1, y1 = zip(*density_ratio_points)
+        x2, y2 = zip(*density_runtime_points)
+        x3, y3 = zip(*density_unrevealed_points)
+        x4, y4 = zip(*density_flagged_points)
+
+        # Create a line plot
+        plt.plot(y1, x1, label='', color='blue')
+        # Add labels and title
+        plt.ylabel('Win/Loss %')
+        plt.xlabel('Density %')
+        plt.title('Density & Win/Loss Ratio')
+
+        # Display the plot
+        plt.legend()
+        plt.show()
+        plt.clf()
+
+        # Create a line plot
+        plt.plot(y2, x2, label='', color='red')
+        # Add labels and title
+        plt.ylabel('Runtime(seconds)')
+        plt.xlabel('Density %')
+        plt.title('Density & Runtime')
+
+        # Display the plot
+        plt.legend()
+        plt.show()
+        plt.clf()
+
+        # Create a line plot
+        plt.plot(y3, x3, label='% unrevealed', color='blue')
+        plt.plot(y4, x4, label='% flagged', color='red')
+
+        # Add labels and title
+        plt.ylabel('Progress %')
+        plt.xlabel('Density %')
+        plt.title('Density & Progress')
+
+        # Display the plot
+        plt.legend()
+        plt.show()
+        plt.clf()
+
 
 if __name__ == "__main__":
     main()
