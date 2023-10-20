@@ -1,3 +1,4 @@
+import json
 import random
 import time
 from copy import deepcopy
@@ -1147,6 +1148,10 @@ def main():
         plt.show()
         plt.clf()
 
+        with open("results.json", "w") as json_file:
+            json.dump(basic_results, json_file, indent=4)
+            json.dump(state_space_results, json_file, indent=4)
+            json.dump(density_results, json_file, indent=4)
 
 if __name__ == "__main__":
     main()
