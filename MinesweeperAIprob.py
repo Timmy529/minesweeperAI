@@ -465,6 +465,32 @@ class MinesweeperSolver:
                     sum += sum_increase
         return sum
 
+    def check_endgame_condition(self) -> bool:
+        """
+        Check if all border tiles are flagged, indicating endgame.
+
+        :return: a bool true if all border tiles are flagged, false otherwise.
+        """
+        for x in range(self.game.rows):
+            for y in range(self.game.cols):
+                if self.game.board[x][y] == '#' and not self.check_border_flagged((x, y)):
+                    return False
+        return True
+
+    def check_border_flagged(self, tile) -> bool:
+        """
+        Check if border tiles are flagged (used to check endgame condition).
+
+        :return: a bool true if all border tiles is flagged, false otherwise.
+        """
+        x, y = tile
+        for x_box in [-1, 0, 1]:
+            for y_box in [-1, 0, 1]:
+                num_x, num_y = x + x_box, y + y_box
+                if 0 <= num_x < self.game.rows and 0 <= num_y < self.game.cols and self.game.board[num_x][num_y] == '#':
+                    return False
+        return True
+
     def tank_solve(self):
         """
         Solves each region of the board with the tank solver.
@@ -499,38 +525,25 @@ class MinesweeperSolver:
                     have_opened_tiles = True
                 elif region_mine_count[tile] < lowest_mine_count:
                     lowest_mine_count = region_mine_count[tile]
-                    if lowest_mine == ():
-                        lowest_mine = tile
-                        lowest_mines_list.append(tile)
-                    elif lowest_mine != ():
-                        lowest_mines_list.append(tile)
-        for item in lowest_mines_list:
-            print(item)
+                    lowest_mine = tile
+                    lowest_mines_list.append(lowest_mine)
+                elif region_mine_count[tile] == lowest_mine_count:
+                    lowest_mines_list.append(tile)
+        print(lowest_mines_list)
 
-        # if there is no single LEAST likely, use probability to make educated guess
-        if not have_opened_tiles:
-            probability = 100
-            safer_tile = tuple[0, 0]
-            prob_list = []
-            remaining_tiles = self.count_unrevealed_tiles()
-            remaining_mines = self.bombs - self.flag_count
-            basic_bitch_bomb_prob = remaining_mines / remaining_tiles
-            board_iterations = len(self.tank_possible_boards)
-            tile_num_prob = 0
-            for tile in lowest_mines_list:
-                temp_sum = self.get_border_hints_sum(tile)
-                tile_num_prob_temp = temp_sum / 40
-                temp_inter_prob = basic_bitch_bomb_prob * tile_num_prob_temp
-                temp_overall_prob = basic_bitch_bomb_prob + tile_num_prob_temp - temp_inter_prob
-                if temp_overall_prob <= probability:
-                    safer_tile = tile
-                    prob_list.append(temp_overall_prob)
+        if not have_opened_tiles and lowest_mines_list != []:
+            pass
 
-            average_prob = sum(prob_list) / len(prob_list)
-            if average_prob != prob_list[0]:
-                self.game.reveal(safer_tile[0], safer_tile[1])
-            else:
-                self.game.reveal(lowest_mine[0], lowest_mine[1])
+        if self.check_endgame_condition():
+            unrevealed_tiles_list = [(x, y) for x in range(self.game.rows) for y in range(self.game.cols) if self.game.board[x][y] == '#']
+            if unrevealed_tiles_list != []:
+                x, y = random.choice(unrevealed_tiles_list)
+                self.game.reveal(x, y)
+                have_opened_tiles = True
+
+        # if we didn't open any, open the tile with the lowest chance of being a mine
+        if not have_opened_tiles and lowest_mine != ():
+            self.game.reveal(lowest_mine[0], lowest_mine[1])
 
 
     def tank_solve_region(self, region: Region) -> dict[tuple[int, int], int]:
