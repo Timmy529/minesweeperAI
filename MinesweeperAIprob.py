@@ -534,7 +534,8 @@ class MinesweeperSolver:
         if not have_opened_tiles and lowest_mines_list != []:
             pass
 
-        if self.check_endgame_condition():
+        # this is to account for the possibility of all #s being surrounded by #s & Fs only
+        if self.check_endgame_condition() and not have_opened_tiles:
             unrevealed_tiles_list = [(x, y) for x in range(self.game.rows) for y in range(self.game.cols) if self.game.board[x][y] == '#']
             if unrevealed_tiles_list != []:
                 x, y = random.choice(unrevealed_tiles_list)
