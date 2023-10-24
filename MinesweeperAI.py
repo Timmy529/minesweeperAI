@@ -29,7 +29,16 @@ class Region:
 
     def __init__(self, tiles: list[tuple[int, int]], hints: list[tuple[int, int]]) -> None:
         self.tiles = tiles
+        """The tile of this region."""
+
         self.hints = hints
+        """The hints of this region."""
+
+        self.amount_of_boards: int = None
+        """The amount of possible boards that can exist around this region."""
+
+        self.mine_counts: dict[tuple[int, int], int] = {}
+        """The mine counts of each tile in tiles."""
 
 
 class MinesweeperGenerator:
@@ -222,7 +231,7 @@ class MinesweeperGameManager:
             self.print_board()
             return self.board
         else:
-            print("invalid move!")
+            print("invalid flag attempt!")
 
     def unflag(self, x, y):
         """
@@ -236,7 +245,7 @@ class MinesweeperGameManager:
             self.print_board()
             return self.board
         else:
-            print("invalid move!")
+            print("invalid unflag attempt!")
 
     def reveal(self, x, y):
         """
@@ -249,7 +258,7 @@ class MinesweeperGameManager:
             self.print_board()
             return self.board
         else:
-            print("invalid move!")
+            print("invalid reveal attempt!")
 
     def print_board(self):
         """
@@ -276,7 +285,8 @@ class MinesweeperSolver:
         self.game = game
         self.flags = []
         self.board = [['#' for col in range(cols)] for row in range(rows)]
-        # list to store tank solutions (it's gross)
+
+        # list to store tank solutions (it's gross, this should be done recursively)
         self.tank_possible_boards = []
 
     def is_valid(self, i, j):
@@ -403,6 +413,7 @@ class MinesweeperSolver:
 
         :param tile: the tile to add to a region
         :param regions: the regions identified
+        :param tile_hints: the hints surrounding tile
         """
         for region in regions:
             # if a region already has one of the hints from tile, add it to the region
@@ -422,6 +433,14 @@ class MinesweeperSolver:
         :return: true if list_a contains any element in list_b or vice versa, false else
         """
         return any(i in list_a for i in list_b)
+    
+    def contains_all(self, element, list: list):
+        """Checks if list contains only element, any number of times.
+
+        :param element: the element to look for
+        :param list: the list to look in
+        """
+        return all(element == x for x in list)
 
     def get_border_hints(self, x: int, y: int) -> list[tuple[int, int]]:
         """
@@ -438,6 +457,21 @@ class MinesweeperSolver:
                 if self.is_valid(x + adj_x, y + adj_y) and self.board[x + adj_x][y + adj_y] in hints:
                     border_hints.append((x + adj_x, y + adj_y))
         return border_hints
+    
+    def get_border_tiles(self, x: int, y: int, tile_type: str) -> list[tuple[int, int]]:
+        """Gets the tiles of type tile_type that border a tile with the given coordinates.
+
+        :param x: the x coordinate of the tile
+        :param y: the y coordinate of the tile
+        :param tile_type: the tile type to get
+        :return: all tiles of type tile_type that border the given tile
+        """
+        tiles: list[tuple[int, int]] = []
+        for adj_x in [-1, 0, 1]:
+            for adj_y in [-1, 0, 1]:
+                if self.is_valid(x + adj_x, y + adj_y) and self.board[x + adj_x][y + adj_y] == tile_type:
+                    tiles.append((x + adj_x, y + adj_y))
+        return tiles
 
     def tank_solve(self):
         """
@@ -448,35 +482,67 @@ class MinesweeperSolver:
         # get the regions of the board
         regions = self.get_border_regions()
 
-        # store how many times each tile is counted as a mine across the possible boards
-        region_mine_counts: list[dict[tuple[int, int], int]] = []
-
+        # if the only region contains all flags...
+        # TODO this does not work
+        # if len(regions) == 1 and self.contains_all("F", regions[0].tiles):
+        #     # we gotta guess
+        #     self.guess_adjacent_tile(regions[0])
+        #     return
+        
         # get the mine counts for every region
         for region in regions:
-            region_mine_counts.append(self.tank_solve_region(region))
+            region.mine_counts = self.tank_solve_region(region)
 
-        # track if we've opened a tile
-        have_opened_tiles: bool = False
+        # track if we've altered (revealed or flagged) a tile
+        have_altered_tiles: bool = False
 
         # track the tile with the lowest chance of being a mine
         lowest_mine: tuple[int, int] = ()
         lowest_mine_count: int = 32768
 
         # open all the 0s
-        for region_mine_count in region_mine_counts:
-            for tile in region_mine_count:
+        for region in regions:
+            for tile in region.mine_counts:
                 tile_x = tile[0]
                 tile_y = tile[1]
-                if region_mine_count[tile] == 0:
+                # if the tile is always a mine, flag it
+                if region.mine_counts[tile] == region.amount_of_boards:
+                    self.game.flag(tile_x, tile_y)
+                    have_altered_tiles = True
+                # if its never a mine, open it
+                elif region.mine_counts[tile] == 0:
                     self.game.reveal(tile_x, tile_y)
-                    have_opened_tiles = True
-                elif region_mine_count[tile] < lowest_mine_count:
-                    lowest_mine_count = region_mine_count[tile]
+                    have_altered_tiles = True
+                # if it's just a chance, check if it's the lowest we've seen so far
+                elif region.mine_counts[tile] < lowest_mine_count:
+                    lowest_mine_count = region.mine_counts[tile]
                     lowest_mine = tile
 
         # if we didn't open any, open the tile with the lowest chance of being a mine
-        if not have_opened_tiles and lowest_mine != ():
+        # TODO: this is where we should change to pick a better tile
+        if not have_altered_tiles and lowest_mine != ():
             self.game.reveal(lowest_mine[0], lowest_mine[1])
+
+    def guess_adjacent_tile(self, region: Region):
+        """Guesses an adjacent unopened tile of a region. 
+        Should be ran when a region contains only flags and it is the last region.
+
+        :param region: the region
+        """
+        # the tiles we might open
+        possible_tiles: list[tuple[int, int]] = []
+
+        # add every adjacent "#"
+        for tile in region.tiles:
+            possible_tiles += (x for x in self.get_border_tiles(tile[0], tile[1], "#"))
+        
+        # remove duplicates
+        possible_tiles = list(set(possible_tiles))
+
+        # get a random tile
+        tile_to_open = possible_tiles[random.randint(0, len(possible_tiles))]
+        # guess
+        self.game.reveal(tile_to_open[0], tile_to_open[1])
 
     def tank_solve_region(self, region: Region) -> dict[tuple[int, int], int]:
         """
@@ -520,6 +586,8 @@ class MinesweeperSolver:
         This is to validate that a state is valid according to the hints around it.
 
         :param region: the region of unmarked tiles to iterate through
+        :param depth: the recursion depth (how deep we are in the list of tiles)
+        :param board: the current working board
         """
         # create a new board for both possible states of a tile
         board_flag = deepcopy(board)
@@ -573,7 +641,7 @@ class MinesweeperSolver:
                                                                                                               "#",
                                                                                                               board):
                 return False
-
+            # oh my god this formatting is so disgusting im not even going to touch it ^^
         return True
 
     def solve(self):
@@ -1152,6 +1220,7 @@ def main():
             json.dump(basic_results, json_file, indent=4)
             json.dump(state_space_results, json_file, indent=4)
             json.dump(density_results, json_file, indent=4)
+
 
 if __name__ == "__main__":
     main()
