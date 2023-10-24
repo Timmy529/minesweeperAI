@@ -8,6 +8,7 @@ import matplotlib.pyplot as plt
 
 data_collect = False
 
+
 class GameWonException(Exception):
     """
     A Throwable to indicate a successfully solved board
