@@ -877,7 +877,7 @@ def main():
                 "cols": config['cols'],
                 "bombs": config['bombs'],
                 "ratio": win / (win + loss),
-                "avg_runtime": sum(runtime) / len(runtime) if len(unrevealed) > 0 else 0,
+                "avg_runtime": sum(runtime) / len(runtime) if len(runtime) > 0 else 0,
                 "avg_unrevealed": sum(unrevealed) / len(unrevealed) if len(unrevealed) > 0 else 0,
                 "avg_flagged": sum(flagged) / len(flagged) if len(flagged) > 0 else 0
             })
@@ -922,9 +922,9 @@ def main():
                 "cols": config['cols'],
                 "bombs": config['bombs'],
                 "ratio": win / (win + loss),
-                "avg_runtime": sum(runtime) / len(runtime),
+                "avg_runtime": sum(runtime) / len(runtime) if len(runtime) > 0 else 0,
                 "avg_unrevealed": sum(unrevealed) / len(unrevealed) if len(unrevealed) > 0 else 0,
-                "avg_flagged": sum(flagged) / len(flagged) if len(unrevealed) > 0 else 0
+                "avg_flagged": sum(flagged) / len(flagged) if len(flagged) > 0 else 0
             })
 
         # Density trials
@@ -967,9 +967,9 @@ def main():
                 "cols": config['cols'],
                 "bombs": config['bombs'],
                 "ratio": win / (win + loss),
-                "avg_runtime": sum(runtime) / len(runtime),
+                "avg_runtime": sum(runtime) / len(runtime) if len(runtime) > 0 else 0,
                 "avg_unrevealed": sum(unrevealed) / len(unrevealed) if len(unrevealed) > 0 else 0,
-                "avg_flagged": sum(flagged) / len(flagged) if len(unrevealed) > 0 else 0
+                "avg_flagged": sum(flagged) / len(flagged) if len(flagged) > 0 else 0
             })
 
         # Stats on Difficulty
