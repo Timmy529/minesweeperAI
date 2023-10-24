@@ -594,6 +594,7 @@ class MinesweeperSolver:
                         tile_two_or_more = tile
                 if tile_two_or_more != (0, 0):
                     self.game.reveal(*tile_two_or_more)
+                    have_opened_tiles = True
 
 
 
