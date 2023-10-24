@@ -7,7 +7,7 @@ from typing import List, Tuple
 
 import matplotlib.pyplot as plt
 
-data_collect = True
+data_collect = False
 
 
 class GameWonException(Exception):
