@@ -3,12 +3,10 @@ import random
 import time
 from collections import Counter
 from copy import deepcopy
-from typing import List, Tuple
 
 import matplotlib.pyplot as plt
 
 data_collect = True
-
 
 class GameWonException(Exception):
     """
@@ -375,6 +373,11 @@ class MinesweeperSolver:
                             flagged = self.flag_adjacent(x, y)
                             if repeat == False and flagged == True:
                                 repeat = True
+        if self.flag_count == self.bombs:
+            for x in range(self.rows):
+                for y in range(self.cols):
+                    if self.board[x][y] == "#":
+                        self.game.reveal(x, y)
 
     def get_border_regions(self) -> list[Region]:
         """
@@ -488,7 +491,7 @@ class MinesweeperSolver:
         for x_box in [-1, 0, 1]:
             for y_box in [-1, 0, 1]:
                 num_x, num_y = x + x_box, y + y_box
-                if 0 <= num_x < self.rows and 0 <= num_y < self.cols and self.board[num_x][num_y] == '#':
+                if 0 <= num_x < self.rows and 0 <= num_y < self.cols and self.board[num_x][num_y] == 'F':
                     return False
         return True
 
@@ -498,22 +501,18 @@ class MinesweeperSolver:
         hint_val: list[str] = ["0", "1", "2", "3", "4", "5", "6", "7", "8"]
         for tile_x in [-1, 0, 1]:
             for tile_y in [-1, 0, 1]:
-                    x_in_use = x + tile_x
-                    y_in_use = y + tile_y
-                    if self.is_valid(x_in_use, y_in_use) and self.board[x_in_use][y_in_use] in hint_val:
-                        bombs_around = int(self.board[x + tile_x + second_x][y + tile_y + second_y])
-                        flags_around = self.count_adjacent(x_in_use, y_in_use, 'F')
-                        if bombs_around > flags_around:
-                            for second_x in [-1, 0, 1]:
-                                for second_y in [-1, 0, 1]:
-                                    final_x = x_in_use + second_x
-                                    final_y = y_in_use + second_y
-                                    if self.board[final_x][final_y] == '#':
-                                        possibilities.append([final_x, final_y])
-
-
-
-
+                x_in_use = x + tile_x
+                y_in_use = y + tile_y
+                if self.is_valid(x_in_use, y_in_use) and self.board[x_in_use][y_in_use] in hint_val:
+                    bombs_around = int(self.board[x + tile_x + second_x][y + tile_y + second_y])
+                    flags_around = self.count_adjacent(x_in_use, y_in_use, 'F')
+                    if bombs_around > flags_around:
+                        for second_x in [-1, 0, 1]:
+                            for second_y in [-1, 0, 1]:
+                                final_x = x_in_use + second_x
+                                final_y = y_in_use + second_y
+                                if self.board[final_x][final_y] == '#':
+                                    possibilities.append([final_x, final_y])
 
     def tank_solve(self):
         """
@@ -553,8 +552,8 @@ class MinesweeperSolver:
                     lowest_mines_list.append(lowest_mine)
                 elif region_mine_count[tile] == lowest_mine_count:
                     lowest_mines_list.append(tile)
-        if lowest_mines_list != []:
-            print(lowest_mines_list)
+        # if lowest_mines_list != []:
+        #     print(lowest_mines_list)
 
         # this is to account for the endgame condition of having one last flag but multiple possible spots available
         if not have_opened_tiles and self.bombs - self.flag_count == 1:
@@ -575,7 +574,8 @@ class MinesweeperSolver:
 
         # this is to account for the possibility of all #s being surrounded by #s & Fs only
         if self.check_endgame_flag_block_condition() and not have_opened_tiles:
-            unrevealed_tiles_list = [(x, y) for x in range(self.game.rows) for y in range(self.game.cols) if self.game.board[x][y] == '#']
+            unrevealed_tiles_list = [(x, y) for x in range(self.game.rows) for y in range(self.game.cols) if
+                                     self.game.board[x][y] == '#']
             if unrevealed_tiles_list != []:
                 x, y = random.choice(unrevealed_tiles_list)
                 self.game.reveal(x, y)
@@ -584,7 +584,6 @@ class MinesweeperSolver:
         # if we didn't open any, open the tile with the lowest chance of being a mine
         if not have_opened_tiles and lowest_mine != ():
             self.game.reveal(lowest_mine[0], lowest_mine[1])
-
 
     def tank_solve_region(self, region: Region) -> dict[tuple[int, int], int]:
         """
@@ -859,13 +858,6 @@ def main():
                 "bombs": 810,
                 "pause": 0,
                 "games": 10,
-            },
-            {
-                "rows": 100,
-                "cols": 100,
-                "bombs": 1000,
-                "pause": 0,
-                "games": 10,
             }
         ]
         density_configurations = [
@@ -1030,7 +1022,7 @@ def main():
                 "cols": config['cols'],
                 "bombs": config['bombs'],
                 "ratio": win / (win + loss),
-                "avg_runtime": sum(runtime) / len(runtime),
+                "avg_runtime": sum(runtime) / len(runtime) if len(unrevealed) > 0 else 0,
                 "avg_unrevealed": sum(unrevealed) / len(unrevealed) if len(unrevealed) > 0 else 0,
                 "avg_flagged": sum(flagged) / len(flagged) if len(unrevealed) > 0 else 0
             })
@@ -1075,7 +1067,7 @@ def main():
                 "cols": config['cols'],
                 "bombs": config['bombs'],
                 "ratio": win / (win + loss),
-                "avg_runtime": sum(runtime) / len(runtime),
+                "avg_runtime": sum(runtime) / len(runtime) if len(unrevealed) > 0 else 0,
                 "avg_unrevealed": sum(unrevealed) / len(unrevealed) if len(unrevealed) > 0 else 0,
                 "avg_flagged": sum(flagged) / len(flagged) if len(unrevealed) > 0 else 0
             })
@@ -1260,6 +1252,7 @@ def main():
             json.dump(basic_results, json_file, indent=4)
             json.dump(state_space_results, json_file, indent=4)
             json.dump(density_results, json_file, indent=4)
+
 
 if __name__ == "__main__":
     main()
