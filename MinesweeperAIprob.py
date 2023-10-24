@@ -471,27 +471,27 @@ class MinesweeperSolver:
 
     def check_endgame_flag_block_condition(self) -> bool:
         """
-        Check if all border tiles are flagged, indicating endgame.
+        Check if all adjacent tiles are flagged, indicating endgame.
 
         :return: a bool true if all border tiles are flagged, false otherwise.
         """
         for x in range(self.rows):
             for y in range(self.cols):
-                if self.board[x][y] == '#' and self.check_border_flagged((x, y)):
+                if self.board[x][y] == '#' and self.check_adjacent_flagged((x, y)):
                     return False
         return True
 
-    def check_border_flagged(self, tile) -> bool:
+    def check_adjacent_flagged(self, tile) -> bool:
         """
-        Check if border tiles are flagged (used to check endgame condition).
+        Check if a tiles adjacent tiles are flagged or unrevealed(used to check endgame condition).
 
-        :return: a bool true if all border tiles is flagged, false otherwise.
+        :return: a bool true if all adjacent tiles is flagged, false otherwise.
         """
         x, y = tile
         for x_box in [-1, 0, 1]:
             for y_box in [-1, 0, 1]:
                 num_x, num_y = x + x_box, y + y_box
-                if 0 <= num_x < self.rows and 0 <= num_y < self.cols and self.board[num_x][num_y] == 'F':
+                if 0 <= num_x < self.rows and 0 <= num_y < self.cols and self.board[num_x][num_y] not in ["#", "F"]:
                     return False
         return True
 
