@@ -578,9 +578,25 @@ class MinesweeperSolver:
             unrevealed_tiles_list = [(x, y) for x in range(self.game.rows) for y in range(self.game.cols) if
                                      self.game.board[x][y] == '#']
             if unrevealed_tiles_list != []:
-                x, y = random.choice(unrevealed_tiles_list)
-                self.game.reveal(x, y)
-                have_opened_tiles = True
+                # x, y = random.choice(unrevealed_tiles_list)
+                # self.game.reveal(x, y)
+                # have_opened_tiles = True
+                tile_counter = 0
+                tile_two_or_more = 0, 0
+                for tile in unrevealed_tiles_list:
+                    temp_counter = 0
+                    for x_box in [-1, 0, 1]:
+                        for y_box in [-1, 0, 1]:
+                            if self.is_valid(x_box, y_box) and self.board[x_box][y_box] == '#':
+                                temp_counter += 1
+                    if temp_counter > tile_counter:
+                        tile_counter = temp_counter
+                        tile_two_or_more = tile
+                if tile_two_or_more != (0, 0):
+                    self.game.reveal(*tile_two_or_more)
+
+
+
 
         # if we didn't open any, open the tile with the lowest chance of being a mine
         if not have_opened_tiles and lowest_mine != ():
