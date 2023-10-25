@@ -2,6 +2,7 @@ import json
 import random
 import time
 from copy import deepcopy
+from collections import Counter
 
 import matplotlib.pyplot as plt
 
@@ -473,6 +474,52 @@ class MinesweeperSolver:
                     tiles.append((x + adj_x, y + adj_y))
         return tiles
 
+    def final_flag_endgame_condition(self, tile, possibilities):
+        x, y = tile
+        counter = 0
+        hint_val: list[str] = ["0", "1", "2", "3", "4", "5", "6", "7", "8"]
+        for tile_x in [-1, 0, 1]:
+            for tile_y in [-1, 0, 1]:
+                x_in_use = x + tile_x
+                y_in_use = y + tile_y
+                if self.is_valid(x_in_use, y_in_use) and self.board[x_in_use][y_in_use] in hint_val:
+                    bombs_around = int(self.board[x + tile_x + second_x][y + tile_y + second_y])
+                    flags_around = self.count_adjacent(x_in_use, y_in_use, 'F')
+                    if bombs_around > flags_around:
+                        for second_x in [-1, 0, 1]:
+                            for second_y in [-1, 0, 1]:
+                                if self.is_valid(second_x, second_y):
+                                    final_x = x_in_use + second_x
+                                    final_y = y_in_use + second_y
+                                    if self.board[final_x][final_y] == '#':
+                                        possibilities.append([final_x, final_y])
+
+    def check_endgame_flag_block_condition(self) -> bool:
+        """
+        Check if all adjacent tiles are flagged, indicating endgame.
+
+        :return: a bool true if all border tiles are flagged, false otherwise.
+        """
+        for x in range(self.rows):
+            for y in range(self.cols):
+                if self.board[x][y] == '#' and self.check_adjacent_flagged((x, y)):
+                    return False
+        return True
+
+    def check_adjacent_flagged(self, tile) -> bool:
+        """
+        Check if a tiles adjacent tiles are flagged or unrevealed(used to check endgame condition).
+
+        :return: a bool true if all adjacent tiles is flagged, false otherwise.
+        """
+        x, y = tile
+        for x_box in [-1, 0, 1]:
+            for y_box in [-1, 0, 1]:
+                num_x, num_y = x + x_box, y + y_box
+                if 0 <= num_x < self.rows and 0 <= num_y < self.cols and self.board[num_x][num_y] not in ["#", "F"]:
+                    return False
+        return True
+
     def tank_solve(self):
         """
         Solves each region of the board with the tank solver.
@@ -499,6 +546,7 @@ class MinesweeperSolver:
         # track the tile with the lowest chance of being a mine
         lowest_mine: tuple[int, int] = ()
         lowest_mine_count: int = 32768
+        lowest_mines_list = []
 
         # open all the 0s
         for region in regions:
@@ -517,6 +565,49 @@ class MinesweeperSolver:
                 elif region.mine_counts[tile] < lowest_mine_count:
                     lowest_mine_count = region.mine_counts[tile]
                     lowest_mine = tile
+                    lowest_mines_list.append(lowest_mine)
+                elif region.mine_counts[tile] == lowest_mine_count:
+                    lowest_mines_list.append(tile)
+
+        # this is to account for the endgame condition of having one last flag but multiple possible spots available
+        if not have_altered_tiles and self.bombs - self.flag_count == 1:
+            list_of_possible = []
+            list_of_overlap = []
+            for x in range(self.rows):
+                for y in range(self.cols):
+                    if self.board[x][y] == '#':
+                        tile = x, y
+                        list_of_possible.append(tile)
+            for tile in list_of_possible:
+                self.final_flag_endgame_condition(tile, list_of_overlap)
+            if list_of_overlap != []:
+                counter = Counter(list_of_overlap)
+                most_common_tile = counter.most_common(1)[0][0]
+                self.game.reveal(most_common_tile[0], most_common_tile[1])
+                have_altered_tiles = True
+
+        # this is to account for the possibility of all #s being surrounded by #s & Fs only
+        if self.check_endgame_flag_block_condition() and not have_altered_tiles:
+            unrevealed_tiles_list = [(x, y) for x in range(self.game.rows) for y in range(self.game.cols) if
+                                    self.game.board[x][y] == '#']
+            if unrevealed_tiles_list != []:
+                # x, y = random.choice(unrevealed_tiles_list)
+                # self.game.reveal(x, y)
+                # have_altered_tiles = True
+                tile_counter = 0
+                tile_two_or_more = 0, 0
+                for tile in unrevealed_tiles_list:
+                    temp_counter = 0
+                    for x_box in [-1, 0, 1]:
+                        for y_box in [-1, 0, 1]:
+                            if self.is_valid(x_box, y_box) and self.board[x_box][y_box] == '#':
+                                temp_counter += 1
+                    if temp_counter > tile_counter:
+                        tile_counter = temp_counter
+                        tile_two_or_more = tile
+                if tile_two_or_more != (0, 0):
+                    self.game.reveal(*tile_two_or_more)
+                    have_altered_tiles = True
 
         # if we didn't open any, open the tile with the lowest chance of being a mine
         # TODO: this is where we should change to pick a better tile
