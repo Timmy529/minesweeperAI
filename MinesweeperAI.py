@@ -1,8 +1,8 @@
 import json
 import random
 import time
-from copy import deepcopy
 from collections import Counter
+from copy import deepcopy
 
 import matplotlib.pyplot as plt
 
@@ -357,6 +357,14 @@ class MinesweeperSolver:
                     flag = True
         return flagged
 
+    def get_num_tiles(self):
+        tiles = 0
+        for x in range(self.rows):
+            for y in range(self.cols):
+                if self.board[x][y] == "#":
+                    tiles += 1
+        return tiles
+
     def simple_solver(self):
         """
         Runs the simple solving algorithm until no more moves can be made.
@@ -382,6 +390,11 @@ class MinesweeperSolver:
                 for y in range(self.cols):
                     if self.board[x][y] == "#":
                         self.game.reveal(x, y)
+        elif self.get_num_tiles() == (self.bombs - self.flag_count):
+            for x in range(self.rows):
+                for y in range(self.cols):
+                    if self.board[x][y] == "#":
+                        self.game.flag(x, y)
 
     def get_border_regions(self) -> list[Region]:
         """
@@ -439,7 +452,7 @@ class MinesweeperSolver:
         :return: true if list_a contains any element in list_b or vice versa, false else
         """
         return any(i in list_a for i in list_b)
-    
+
     def contains_all(self, element, list: list):
         """Checks if list contains only element, any number of times.
 
@@ -463,7 +476,7 @@ class MinesweeperSolver:
                 if self.is_valid(x + adj_x, y + adj_y) and self.board[x + adj_x][y + adj_y] in hints:
                     border_hints.append((x + adj_x, y + adj_y))
         return border_hints
-    
+
     def get_border_tiles(self, x: int, y: int, tile_type: str) -> list[tuple[int, int]]:
         """Gets the tiles of type tile_type that border a tile with the given coordinates.
 
@@ -541,7 +554,7 @@ class MinesweeperSolver:
         #     # we gotta guess
         #     self.guess_adjacent_tile(regions[0])
         #     return
-        
+
         # get the mine counts for every region
         for region in regions:
             region.mine_counts = self.tank_solve_region(region)
@@ -595,7 +608,7 @@ class MinesweeperSolver:
         # this is to account for the possibility of all #s being surrounded by #s & Fs only
         if self.check_endgame_flag_block_condition() and not have_altered_tiles:
             unrevealed_tiles_list = [(x, y) for x in range(self.game.rows) for y in range(self.game.cols) if
-                                    self.game.board[x][y] == '#']
+                                     self.game.board[x][y] == '#']
             if unrevealed_tiles_list != []:
                 # x, y = random.choice(unrevealed_tiles_list)
                 # self.game.reveal(x, y)
@@ -632,7 +645,7 @@ class MinesweeperSolver:
         # add every adjacent "#"
         for tile in region.tiles:
             possible_tiles += (x for x in self.get_border_tiles(tile[0], tile[1], "#"))
-        
+
         # remove duplicates
         possible_tiles = list(set(possible_tiles))
 
