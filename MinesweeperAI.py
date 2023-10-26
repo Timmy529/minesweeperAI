@@ -574,8 +574,9 @@ class MinesweeperSolver:
                 tile_y = tile[1]
                 # if the tile is always a mine, flag it
                 if region.mine_counts[tile] == region.amount_of_boards:
-                    self.game.flag(tile_x, tile_y)
-                    have_altered_tiles = True
+                    # self.game.flag(tile_x, tile_y)
+                    # have_altered_tiles = True
+                    pass
                 # if its never a mine, open it
                 elif region.mine_counts[tile] == 0:
                     self.game.reveal(tile_x, tile_y)
