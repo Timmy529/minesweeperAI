@@ -535,7 +535,7 @@ class MinesweeperSolver:
                 num_x, num_y = x + x_box, y + y_box
                 if 0 <= num_x < self.rows and 0 <= num_y < self.cols and self.board[num_x][num_y] not in ["#", "F"]:
                     return False
-        #print("adjacent flagged true")
+        # print("adjacent flagged true")
         return True
 
     def tank_solve(self):
