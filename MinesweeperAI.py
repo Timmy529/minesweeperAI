@@ -6,7 +6,7 @@ from copy import deepcopy
 
 import matplotlib.pyplot as plt
 
-data_collect = False
+data_collect = True
 
 
 class GameWonException(Exception):
@@ -596,8 +596,9 @@ class MinesweeperSolver:
                     if self.board[x][y] == '#':
                         tile = x, y
                         list_of_possible.append(tile)
-            for tile in list_of_possible:
-                self.final_flag_endgame_condition(tile, list_of_overlap)
+            # todo: this no worky :(
+            #for tile in list_of_possible:
+            #    self.final_flag_endgame_condition(tile, list_of_overlap)
             if list_of_overlap != []:
                 counter = Counter(list_of_overlap)
                 most_common_tile = counter.most_common(1)[0][0]
