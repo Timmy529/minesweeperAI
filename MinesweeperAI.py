@@ -291,18 +291,6 @@ class MinesweeperSolver:
         # list to store tank solutions (it's gross, this should be done recursively)
         self.tank_possible_boards = []
 
-    def get_flag_count(self):
-        """Returns the number of flags.
-
-        :return: the number of flags
-        """
-        flags = 0
-        for x in range(self.rows):
-            for y in range(self.cols):
-                if self.board[x][y] == "F":
-                    flags += 1
-        return flags
-
     def is_valid(self, i, j):
         """
         Checks if a coordinate is a valid position on the board.
@@ -395,12 +383,12 @@ class MinesweeperSolver:
                             repeat = self.reveal_adjacent(x, y)
                         elif hint - num_flags == num_tiles:
                             repeat = self.flag_adjacent(x, y)
-        if self.get_flag_count() == self.bombs:
+        if self.game.flagged == self.bombs:
             for x in range(self.rows):
                 for y in range(self.cols):
                     if self.board[x][y] == "#":
                         self.game.reveal(x, y)
-        elif self.get_num_tiles() == (self.bombs - self.get_flag_count()):
+        elif self.get_num_tiles() == (self.bombs - self.game.flagged):
             for x in range(self.rows):
                 for y in range(self.cols):
                     if self.board[x][y] == "#":
@@ -599,7 +587,7 @@ class MinesweeperSolver:
                     lowest_mines_list.append(tile)
 
         # this is to account for the endgame condition of having one last flag but multiple possible spots available
-        if not have_altered_tiles and self.bombs - self.flag_count == 1:
+        if not have_altered_tiles and self.bombs - self.game.flagged == 1:
             list_of_possible = []
             list_of_overlap = []
             for x in range(self.rows):
@@ -607,8 +595,9 @@ class MinesweeperSolver:
                     if self.board[x][y] == '#':
                         tile = x, y
                         list_of_possible.append(tile)
-            for tile in list_of_possible:
-                self.final_flag_endgame_condition(tile, list_of_overlap)
+            # todo: this no worky :(
+            #for tile in list_of_possible:
+            #    self.final_flag_endgame_condition(tile, list_of_overlap)
             if list_of_overlap != []:
                 counter = Counter(list_of_overlap)
                 most_common_tile = counter.most_common(1)[0][0]
@@ -768,8 +757,6 @@ class MinesweeperSolver:
         """
         Attempts to solve the board using the various techniques until the board is complete.
         """
-        self.flags = []
-        self.flag_count = 0
         while not self.game.check_win():
             self.simple_solver()
             self.tank_solve()
@@ -932,21 +919,7 @@ def main():
                 "bombs": 640,
                 "pause": 0,
                 "games": 10,
-            },
-            # {
-            #     "rows": 90,
-            #     "cols": 90,
-            #     "bombs": 810,
-            #     "pause": 0,
-            #     "games": 10,
-            # },
-            # {
-            #     "rows": 100,
-            #     "cols": 100,
-            #     "bombs": 1000,
-            #     "pause": 0,
-            #     "games": 10,
-            # }
+            }
         ]
         density_configurations = [
             # mine density test boards (16x16)
