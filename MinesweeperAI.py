@@ -230,6 +230,8 @@ class MinesweeperGameManager:
             self.flagged += 1
             self.check_win()
             self.print_board()
+            if self.generator.board[x][y] != "X":
+                raise GameLossException("flagged non mine!!")
             return self.board
         else:
             print("invalid flag attempt!")
@@ -282,7 +284,6 @@ class MinesweeperSolver:
         self.rows = rows
         self.cols = cols
         self.bombs = bombs
-        self.flag_count = 0
         self.game = game
         self.flags = []
         self.board = [['#' for col in range(cols)] for row in range(rows)]
@@ -380,17 +381,14 @@ class MinesweeperSolver:
                         hint = int(self.board[x][y])
                         if hint - num_flags == 0:
                             repeat = self.reveal_adjacent(x, y)
-                            repeat = repeat
                         elif hint - num_flags == num_tiles:
-                            flagged = self.flag_adjacent(x, y)
-                            if repeat == False and flagged == True:
-                                repeat = True
-        if self.flag_count == self.bombs:
+                            repeat = self.flag_adjacent(x, y)
+        if self.game.flagged == self.bombs:
             for x in range(self.rows):
                 for y in range(self.cols):
                     if self.board[x][y] == "#":
                         self.game.reveal(x, y)
-        elif self.get_num_tiles() == (self.bombs - self.flag_count):
+        elif self.get_num_tiles() == (self.bombs - self.game.flagged):
             for x in range(self.rows):
                 for y in range(self.cols):
                     if self.board[x][y] == "#":
@@ -501,7 +499,7 @@ class MinesweeperSolver:
                 x_in_use = x + tile_x
                 y_in_use = y + tile_y
                 if self.is_valid(x_in_use, y_in_use) and self.board[x_in_use][y_in_use] in hint_val:
-                    bombs_around = int(self.board[x + tile_x + second_x][y + tile_y + second_y])
+                    bombs_around = int(self.board[x_in_use][y_in_use])
                     flags_around = self.count_adjacent(x_in_use, y_in_use, 'F')
                     if bombs_around > flags_around:
                         for second_x in [-1, 0, 1]:
@@ -509,8 +507,9 @@ class MinesweeperSolver:
                                 if self.is_valid(second_x, second_y):
                                     final_x = x_in_use + second_x
                                     final_y = y_in_use + second_y
-                                    if self.board[final_x][final_y] == '#':
-                                        possibilities.append([final_x, final_y])
+                                    if self.is_valid(final_x, final_y) and self.board[final_x][final_y] == "#":
+                                        added_tile = final_x, final_y
+                                        possibilities.append(added_tile)
 
     def check_endgame_flag_block_condition(self) -> bool:
         """
@@ -536,7 +535,7 @@ class MinesweeperSolver:
                 num_x, num_y = x + x_box, y + y_box
                 if 0 <= num_x < self.rows and 0 <= num_y < self.cols and self.board[num_x][num_y] not in ["#", "F"]:
                     return False
-        print("adjacent flagged true")
+        #print("adjacent flagged true")
         return True
 
     def tank_solve(self):
@@ -589,7 +588,7 @@ class MinesweeperSolver:
                     lowest_mines_list.append(tile)
 
         # this is to account for the endgame condition of having one last flag but multiple possible spots available
-        if not have_altered_tiles and self.bombs - self.flag_count == 1:
+        if not have_altered_tiles and self.bombs - self.game.flagged == 1:
             list_of_possible = []
             list_of_overlap = []
             for x in range(self.rows):
@@ -634,7 +633,7 @@ class MinesweeperSolver:
             self.game.reveal(lowest_mine[0], lowest_mine[1])
 
     def guess_adjacent_tile(self, region: Region):
-        """Guesses an adjacent unopened tile of a region. 
+        """Guesses an adjacent unopened tile of a region.
         Should be ran when a region contains only flags and it is the last region.
 
         :param region: the region
@@ -758,8 +757,6 @@ class MinesweeperSolver:
         """
         Attempts to solve the board using the various techniques until the board is complete.
         """
-        self.flags = []
-        self.flag_count = 0
         while not self.game.check_win():
             self.simple_solver()
             self.tank_solve()
@@ -920,20 +917,6 @@ def main():
                 "rows": 80,
                 "cols": 80,
                 "bombs": 640,
-                "pause": 0,
-                "games": 10,
-            },
-            {
-                "rows": 90,
-                "cols": 90,
-                "bombs": 810,
-                "pause": 0,
-                "games": 10,
-            },
-            {
-                "rows": 100,
-                "cols": 100,
-                "bombs": 1000,
                 "pause": 0,
                 "games": 10,
             }
