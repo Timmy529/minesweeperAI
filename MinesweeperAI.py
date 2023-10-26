@@ -377,6 +377,11 @@ class MinesweeperSolver:
                             flagged = self.flag_adjacent(x, y)
                             if repeat == False and flagged == True:
                                 repeat = True
+        if self.flag_count == self.bombs:
+            for x in range(self.rows):
+                for y in range(self.cols):
+                    if self.board[x][y] == "#":
+                        self.game.reveal(x, y)
 
     def get_border_regions(self) -> list[Region]:
         """
