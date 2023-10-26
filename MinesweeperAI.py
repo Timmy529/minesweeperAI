@@ -6,7 +6,7 @@ from copy import deepcopy
 
 import matplotlib.pyplot as plt
 
-data_collect = False
+data_collect = True
 
 
 class GameWonException(Exception):
@@ -230,6 +230,8 @@ class MinesweeperGameManager:
             self.flagged += 1
             self.check_win()
             self.print_board()
+            if self.generator.board[x][y] != "X":
+                raise GameLossException("flagged non mine!!")
             return self.board
         else:
             print("invalid flag attempt!")
@@ -282,13 +284,24 @@ class MinesweeperSolver:
         self.rows = rows
         self.cols = cols
         self.bombs = bombs
-        self.flag_count = 0
         self.game = game
         self.flags = []
         self.board = [['#' for col in range(cols)] for row in range(rows)]
 
         # list to store tank solutions (it's gross, this should be done recursively)
         self.tank_possible_boards = []
+
+    def get_flag_count(self):
+        """Returns the number of flags.
+
+        :return: the number of flags
+        """
+        flags = 0
+        for x in range(self.rows):
+            for y in range(self.cols):
+                if self.board[x][y] == "F":
+                    flags += 1
+        return flags
 
     def is_valid(self, i, j):
         """
@@ -380,17 +393,14 @@ class MinesweeperSolver:
                         hint = int(self.board[x][y])
                         if hint - num_flags == 0:
                             repeat = self.reveal_adjacent(x, y)
-                            repeat = repeat
                         elif hint - num_flags == num_tiles:
-                            flagged = self.flag_adjacent(x, y)
-                            if repeat == False and flagged == True:
-                                repeat = True
-        if self.flag_count == self.bombs:
+                            repeat = self.flag_adjacent(x, y)
+        if self.get_flag_count() == self.bombs:
             for x in range(self.rows):
                 for y in range(self.cols):
                     if self.board[x][y] == "#":
                         self.game.reveal(x, y)
-        elif self.get_num_tiles() == (self.bombs - self.flag_count):
+        elif self.get_num_tiles() == (self.bombs - self.get_flag_count()):
             for x in range(self.rows):
                 for y in range(self.cols):
                     if self.board[x][y] == "#":
@@ -536,7 +546,7 @@ class MinesweeperSolver:
                 num_x, num_y = x + x_box, y + y_box
                 if 0 <= num_x < self.rows and 0 <= num_y < self.cols and self.board[num_x][num_y] not in ["#", "F"]:
                     return False
-        print("adjacent flagged true")
+        #print("adjacent flagged true")
         return True
 
     def tank_solve(self):
@@ -923,20 +933,20 @@ def main():
                 "pause": 0,
                 "games": 10,
             },
-            {
-                "rows": 90,
-                "cols": 90,
-                "bombs": 810,
-                "pause": 0,
-                "games": 10,
-            },
-            {
-                "rows": 100,
-                "cols": 100,
-                "bombs": 1000,
-                "pause": 0,
-                "games": 10,
-            }
+            # {
+            #     "rows": 90,
+            #     "cols": 90,
+            #     "bombs": 810,
+            #     "pause": 0,
+            #     "games": 10,
+            # },
+            # {
+            #     "rows": 100,
+            #     "cols": 100,
+            #     "bombs": 1000,
+            #     "pause": 0,
+            #     "games": 10,
+            # }
         ]
         density_configurations = [
             # mine density test boards (16x16)
