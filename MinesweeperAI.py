@@ -606,25 +606,33 @@ class MinesweeperSolver:
 
         # this is to account for the possibility of all #s being surrounded by #s & Fs only
         if self.check_endgame_flag_block_condition() and not have_altered_tiles:
+            print("we're in the endgame now")
             unrevealed_tiles_list = [(x, y) for x in range(self.game.rows) for y in range(self.game.cols) if
-                                     self.game.board[x][y] == '#']
+                                     self.game.board[x][y] == "#"]
             if unrevealed_tiles_list != []:
+                print("list not empty")
                 # x, y = random.choice(unrevealed_tiles_list)
                 # self.game.reveal(x, y)
                 # have_altered_tiles = True
                 tile_counter = 0
-                tile_two_or_more = 0, 0
+                tile_two_or_more = ()
                 for tile in unrevealed_tiles_list:
                     temp_counter = 0
                     for x_box in [-1, 0, 1]:
                         for y_box in [-1, 0, 1]:
-                            if self.is_valid(x_box, y_box) and self.board[x_box][y_box] == '#':
+                            if self.is_valid(x_box, y_box) and self.board[x_box][y_box] == "#":
                                 temp_counter += 1
                     if temp_counter > tile_counter:
                         tile_counter = temp_counter
                         tile_two_or_more = tile
-                if tile_two_or_more != (0, 0):
-                    self.game.reveal(*tile_two_or_more)
+                        print(tile_two_or_more)
+                if tile_two_or_more:
+                    print("tuple has value")
+                    self.game.reveal(tile_two_or_more[0], tile_two_or_more[1])
+                    have_altered_tiles = True
+                else:
+                    x, y = random.choice(unrevealed_tiles_list)
+                    self.game.reveal(x, y)
                     have_altered_tiles = True
 
         # if we didn't open any, open the tile with the lowest chance of being a mine
