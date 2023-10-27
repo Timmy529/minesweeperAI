@@ -135,7 +135,7 @@ class MinesweeperGameManager:
         self.step = 0
         self.start_time = 0
         self.runtime = 0
-        self.unrevealed = rows * cols
+        self.unrevealed = 0
         self.generator = MinesweeperGenerator(self.rows, self.cols, self.bombs)
         self.board = [['#' for _ in range(cols)] for _ in range(rows)]
 
@@ -179,6 +179,7 @@ class MinesweeperGameManager:
         tile = self.generator.board[x][y]
         self.board[x][y] = tile
         if tile == 'X':
+            self.unrevealed = 0
             for x in range(self.rows):
                 for y in range(self.cols):
                     if self.board[x][y] == '#':
@@ -409,7 +410,7 @@ class MinesweeperSolver:
                     if border_hints:
                         self.add_tile_to_region((x, y), regions, border_hints)
 
-        # merge regions (todo this is bad and is probably a source of slowness)
+        # merge regions
         for region in regions:
             for compare in regions:
                 if region == compare:
@@ -535,24 +536,15 @@ class MinesweeperSolver:
                 num_x, num_y = x + x_box, y + y_box
                 if 0 <= num_x < self.rows and 0 <= num_y < self.cols and self.board[num_x][num_y] not in ["#", "F"]:
                     return False
-        # print("adjacent flagged true")
         return True
 
     def tank_solve(self):
         """
         Solves each region of the board with the tank solver.
         """
-        # print("WE'RE BRINGING OUT THE TANK.")
 
         # get the regions of the board
         regions = self.get_border_regions()
-
-        # if the only region contains all flags...
-        # TODO this does not work
-        # if len(regions) == 1 and self.contains_all("F", regions[0].tiles):
-        #     # we gotta guess
-        #     self.guess_adjacent_tile(regions[0])
-        #     return
 
         # get the mine counts for every region
         for region in regions:
@@ -606,14 +598,9 @@ class MinesweeperSolver:
 
         # this is to account for the possibility of all #s being surrounded by #s & Fs only
         if self.check_endgame_flag_block_condition() and not have_altered_tiles:
-            print("we're in the endgame now")
             unrevealed_tiles_list = [(x, y) for x in range(self.game.rows) for y in range(self.game.cols) if
                                      self.game.board[x][y] == "#"]
             if unrevealed_tiles_list != []:
-                print("list not empty")
-                # x, y = random.choice(unrevealed_tiles_list)
-                # self.game.reveal(x, y)
-                # have_altered_tiles = True
                 tile_counter = 0
                 tile_two_or_more = ()
                 for tile in unrevealed_tiles_list:
